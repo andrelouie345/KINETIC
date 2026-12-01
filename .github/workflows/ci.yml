@@ -1,0 +1,69 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  flutter:
+    name: Flutter Codegen, Analyze & Test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run Drift code generation
+        run: dart run build_runner build
+
+      - name: Verify formatting
+        run: dart format --output=none --set-exit-if-changed lib test
+
+      - name: Run static analysis
+        run: flutter analyze --fatal-infos
+
+      - name: Run unit and widget tests
+        run: flutter test
+
+  supabase:
+    name: Supabase Migrations & Edge Functions Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify ordered SQL migrations and seed
+        run: |
+          test -d supabase/migrations
+          ls -1 supabase/migrations/*.sql
+          test -f supabase/seed.sql
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Type-check all Edge Functions
+        run: |
+          deno check supabase/functions/_shared/cors.ts
+          deno check supabase/functions/exercise-sync/index.ts
+          deno check supabase/functions/lookup-food/index.ts
+          deno check supabase/functions/analyze-meal-photo/helpers.ts
+          deno check supabase/functions/analyze-meal-photo/index.ts
+          deno check supabase/functions/delete-account/index.ts
+
+      - name: Run Edge Function fallback and normalization tests
+        run: deno test supabase/functions/edge_functions_test.ts
