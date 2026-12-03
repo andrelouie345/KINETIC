@@ -92,7 +92,7 @@ class _QuickTweakSheetState extends State<QuickTweakSheet> {
                           muted: true,
                         ),
                       if (_draft.isOfflinePreview)
-                        const SignalTag(label: 'Offline Preview', muted: true),
+                        const SignalTag(label: 'AI Estimate', muted: true),
                     ],
                   ),
                 ),
@@ -300,7 +300,7 @@ class _QuickTweakSheetState extends State<QuickTweakSheet> {
                           style: textTheme.titleSmall,
                         ),
                         Text(
-                          'Reuse this tweaked meal offline in 1 tap',
+                          'Reuse this tweaked meal in 1 tap',
                           style: textTheme.bodySmall,
                         ),
                       ],

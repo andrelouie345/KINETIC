@@ -22,10 +22,10 @@ enum MealType {
 }
 
 enum FoodSource {
-  openFoodFacts('open_food_facts', 'Open Food Facts'),
-  usda('usda', 'USDA FDC'),
+  openFoodFacts('open_food_facts', 'Verified Nutrition'),
+  usda('usda', 'Verified Nutrition'),
   aiEstimate('ai_estimate', 'AI Estimate'),
-  visionAi('vision_ai', 'Vision AI'),
+  visionAi('vision_ai', 'AI Estimate'),
   savedMeal('saved_meal', 'Saved Meal'),
   custom('custom', 'Custom');
 

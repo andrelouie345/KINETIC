@@ -74,7 +74,7 @@ class ActiveWorkoutScreen extends ConsumerWidget {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const SignalTag(label: 'Session Logged Offline'),
+              const SignalTag(label: 'Session Saved'),
               const SizedBox(height: 12),
               Text(summary.title, style: textTheme.headlineSmall),
             ],
@@ -273,7 +273,7 @@ class ActiveWorkoutScreen extends ConsumerWidget {
                         muted: true,
                       ),
                     SignalTag(label: 'Units: ${unit.upperLabel}', muted: true),
-                    const SignalTag(label: 'Offline Drift Sync', muted: true),
+                    const SignalTag(label: 'Auto-Saving', muted: true),
                   ],
                 ),
                 if (session.unlockedSkills.isNotEmpty) ...[

@@ -3,12 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/editorial_primitives.dart';
+import '../../../core/widgets/kinetic_gradient_hero.dart';
 import '../../workouts/application/active_workout_controller.dart';
 import '../../workouts/application/workout_providers.dart';
 import '../../workouts/presentation/active_workout_screen.dart';
 import '../application/athlete_providers.dart';
 import '../domain/athlete_models.dart';
-import 'widgets/athlete_editorial_card.dart';
 import 'widgets/reality_scaler_toggle.dart';
 
 /// Detailed Famous Athlete Blueprint screen with interactive Reality Scaler,
@@ -64,195 +64,327 @@ class _AthleteDetailScreenState extends ConsumerState<AthleteDetailScreen> {
           child: Container(height: 1, color: colors.hairline),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
-        children: [
-          // Grayscale editorial hero header
-          ClipRRect(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isWide = constraints.maxWidth >= 860;
+          final horizontalPad = isWide ? 32.0 : 20.0;
+
+          final heroCard = KineticGradientHero(
+            height: isWide ? 220 : 196,
+            imageUrl: widget.athlete.imageUrl ?? widget.athlete.heroImageUrl,
             borderRadius: BorderRadius.circular(18),
-            child: SizedBox(
-              height: 170,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  ColorFiltered(
-                    colorFilter: const ColorFilter.matrix(
-                      kEditorialGrayscaleMatrix,
+            border: Border.all(color: colors.hairline),
+            photoAlignment: const Alignment(0, -0.22),
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    SignalTag(label: widget.athlete.discipline.label),
+                    const SizedBox(width: 8),
+                    SignalTag(
+                      label:
+                          '${widget.athlete.durationWeeks}W · ${widget.athlete.daysPerWeek}D/W',
+                      muted: true,
                     ),
-                    child: AthletePhotoBackdrop(athlete: widget.athlete),
-                  ),
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0x28000000), Color(0xD60A0A0A)],
+                  ],
+                ),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      widget.athlete.athleteName.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.displaySmall?.copyWith(
+                        color: colors.textPrimary,
                       ),
                     ),
-                  ),
-                  Positioned(
-                    top: 16,
-                    left: 16,
-                    child: Row(
-                      children: [
-                        SignalTag(label: widget.athlete.discipline.label),
-                        const SizedBox(width: 8),
-                        SignalTag(
-                          label:
-                              '${widget.athlete.durationWeeks}W · ${widget.athlete.daysPerWeek}D/W',
-                          muted: true,
-                        ),
-                      ],
+                    const SizedBox(height: 4),
+                    Text(
+                      widget.athlete.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
                     ),
-                  ),
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 16,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          widget.athlete.athleteName.toUpperCase(),
-                          style: textTheme.displaySmall?.copyWith(
-                            color: const Color(0xFFFFFFFF),
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          widget.athlete.title,
-                          style: textTheme.bodyMedium?.copyWith(
-                            color: const Color(0xFFD0D4D0),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+                  ],
+                ),
+              ],
+            ),
+          );
+
+          final leftOverview = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heroCard,
+              const SizedBox(height: 14),
+              Text(
+                widget.athlete.summary,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            widget.athlete.summary,
-            style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
-          ),
-          const SizedBox(height: 18),
-
-          // Reality Scaler toggle (Rookie / Amateur / Pro)
-          RealityScalerToggle(
-            selectedTier: tier,
-            onChanged: (next) =>
-                ref.read(athleteHubProvider.notifier).setRealityTier(next),
-          ),
-          const SizedBox(height: 22),
-
-          // Training Days scaled by Reality Scaler
-          TechnicalCalloutLine(
-            index: '01',
-            label: 'Scaled Training Split',
-            trailing: '${tier.label} ${(volMult * 100).round()}%',
-          ),
-          const SizedBox(height: 12),
-          for (var i = 0; i < widget.athlete.days.length; i++) ...[
-            _ScaledDayCard(
-              dayIndex: i,
-              day: widget.athlete.days[i],
-              volMult: volMult,
-              restMult: restMult,
-              tier: tier,
-              onLaunch: () => _launchDay(widget.athlete.days[i], tier),
-            ),
-            const SizedBox(height: 14),
-          ],
-
-          // Optional Athlete Fueling Split section
-          if (widget.athlete.fuelingSplit.isAvailable) ...[
-            const SizedBox(height: 8),
-            const TechnicalCalloutLine(
-              index: '02',
-              label: 'Optional Fueling Split',
-              trailing: 'Opt-In',
-            ),
-            const SizedBox(height: 12),
-            EditorialCard(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+              const SizedBox(height: 18),
+              RealityScalerToggle(
+                selectedTier: tier,
+                onChanged: (next) =>
+                    ref.read(athleteHubProvider.notifier).setRealityTier(next),
+              ),
+              if (widget.athlete.fuelingSplit.isAvailable) ...[
+                const SizedBox(height: 20),
+                const TechnicalCalloutLine(
+                  index: '02',
+                  label: 'Optional Fueling Split',
+                  trailing: 'Opt-In',
+                ),
+                const SizedBox(height: 12),
+                EditorialCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Athlete Fueling Split',
-                              style: textTheme.titleMedium,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Athlete Fueling Split',
+                                  style: textTheme.titleMedium,
+                                ),
+                                Text(
+                                  'Optional macro & timing template scaled for ${tier.label}.',
+                                  style: textTheme.bodySmall,
+                                ),
+                              ],
                             ),
-                            Text(
-                              'Optional macro & timing template scaled for ${tier.label}.',
-                              style: textTheme.bodySmall,
+                          ),
+                          Switch.adaptive(
+                            key: const Key('athlete_fueling_toggle'),
+                            value: _showFueling,
+                            activeTrackColor: colors.accent,
+                            onChanged: (value) =>
+                                setState(() => _showFueling = value),
+                          ),
+                        ],
+                      ),
+                      if (_showFueling) ...[
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 14),
+                          child: Divider(),
+                        ),
+                        Row(
+                          children: [
+                            _MacroStat(
+                              label: 'DAILY KCAL',
+                              value: '${scaledFuel.dailyCalories}',
+                              accent: true,
+                            ),
+                            _MacroStat(
+                              label: 'PROTEIN',
+                              value: '${scaledFuel.proteinG}g',
+                            ),
+                            _MacroStat(
+                              label: 'CARBS',
+                              value: '${scaledFuel.carbsG}g',
+                            ),
+                            _MacroStat(
+                              label: 'FAT',
+                              value: '${scaledFuel.fatG}g',
                             ),
                           ],
                         ),
-                      ),
-                      Switch.adaptive(
-                        key: const Key('athlete_fueling_toggle'),
-                        value: _showFueling,
-                        activeTrackColor: colors.accent,
-                        onChanged: (value) =>
-                            setState(() => _showFueling = value),
-                      ),
+                        const SizedBox(height: 14),
+                        _FuelNoteRow(
+                          label: 'PRE-SESSION',
+                          text: scaledFuel.preWorkout,
+                        ),
+                        const SizedBox(height: 8),
+                        _FuelNoteRow(
+                          label: 'POST-SESSION',
+                          text: scaledFuel.postWorkout,
+                        ),
+                        const SizedBox(height: 8),
+                        _FuelNoteRow(
+                          label: 'HYDRATION',
+                          text: '${scaledFuel.hydrationLiters} L / day target',
+                        ),
+                        if (scaledFuel.notes.isNotEmpty) ...[
+                          const SizedBox(height: 10),
+                          Text(scaledFuel.notes, style: textTheme.bodySmall),
+                        ],
+                      ],
                     ],
                   ),
-                  if (_showFueling) ...[
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 14),
-                      child: Divider(),
-                    ),
-                    Row(
-                      children: [
-                        _MacroStat(
-                          label: 'DAILY KCAL',
-                          value: '${scaledFuel.dailyCalories}',
-                          accent: true,
+                ),
+              ],
+            ],
+          );
+
+          final rightSplit = Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              TechnicalCalloutLine(
+                index: '01',
+                label: 'Scaled Training Split',
+                trailing: '${tier.label} ${(volMult * 100).round()}%',
+              ),
+              const SizedBox(height: 12),
+              for (var i = 0; i < widget.athlete.days.length; i++) ...[
+                _ScaledDayCard(
+                  dayIndex: i,
+                  day: widget.athlete.days[i],
+                  volMult: volMult,
+                  restMult: restMult,
+                  tier: tier,
+                  onLaunch: () => _launchDay(widget.athlete.days[i], tier),
+                ),
+                const SizedBox(height: 14),
+              ],
+            ],
+          );
+
+          return Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  horizontalPad,
+                  16,
+                  horizontalPad,
+                  40,
+                ),
+                children: isWide
+                    ? [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(flex: 5, child: leftOverview),
+                            const SizedBox(width: 24),
+                            Expanded(flex: 6, child: rightSplit),
+                          ],
                         ),
-                        _MacroStat(
-                          label: 'PROTEIN',
-                          value: '${scaledFuel.proteinG}g',
+                      ]
+                    : [
+                        heroCard,
+                        const SizedBox(height: 14),
+                        Text(
+                          widget.athlete.summary,
+                          style: textTheme.bodyMedium?.copyWith(
+                            color: colors.textSecondary,
+                          ),
                         ),
-                        _MacroStat(
-                          label: 'CARBS',
-                          value: '${scaledFuel.carbsG}g',
+                        const SizedBox(height: 18),
+                        RealityScalerToggle(
+                          selectedTier: tier,
+                          onChanged: (next) => ref
+                              .read(athleteHubProvider.notifier)
+                              .setRealityTier(next),
                         ),
-                        _MacroStat(label: 'FAT', value: '${scaledFuel.fatG}g'),
+                        const SizedBox(height: 22),
+                        rightSplit,
+                        if (widget.athlete.fuelingSplit.isAvailable) ...[
+                          const SizedBox(height: 8),
+                          const TechnicalCalloutLine(
+                            index: '02',
+                            label: 'Optional Fueling Split',
+                            trailing: 'Opt-In',
+                          ),
+                          const SizedBox(height: 12),
+                          EditorialCard(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            'Athlete Fueling Split',
+                                            style: textTheme.titleMedium,
+                                          ),
+                                          Text(
+                                            'Optional macro & timing template scaled for ${tier.label}.',
+                                            style: textTheme.bodySmall,
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Switch.adaptive(
+                                      key: const Key('athlete_fueling_toggle'),
+                                      value: _showFueling,
+                                      activeTrackColor: colors.accent,
+                                      onChanged: (value) =>
+                                          setState(() => _showFueling = value),
+                                    ),
+                                  ],
+                                ),
+                                if (_showFueling) ...[
+                                  const Padding(
+                                    padding: EdgeInsets.symmetric(vertical: 14),
+                                    child: Divider(),
+                                  ),
+                                  Row(
+                                    children: [
+                                      _MacroStat(
+                                        label: 'DAILY KCAL',
+                                        value: '${scaledFuel.dailyCalories}',
+                                        accent: true,
+                                      ),
+                                      _MacroStat(
+                                        label: 'PROTEIN',
+                                        value: '${scaledFuel.proteinG}g',
+                                      ),
+                                      _MacroStat(
+                                        label: 'CARBS',
+                                        value: '${scaledFuel.carbsG}g',
+                                      ),
+                                      _MacroStat(
+                                        label: 'FAT',
+                                        value: '${scaledFuel.fatG}g',
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 14),
+                                  _FuelNoteRow(
+                                    label: 'PRE-SESSION',
+                                    text: scaledFuel.preWorkout,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _FuelNoteRow(
+                                    label: 'POST-SESSION',
+                                    text: scaledFuel.postWorkout,
+                                  ),
+                                  const SizedBox(height: 8),
+                                  _FuelNoteRow(
+                                    label: 'HYDRATION',
+                                    text:
+                                        '${scaledFuel.hydrationLiters} L / day target',
+                                  ),
+                                  if (scaledFuel.notes.isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    Text(
+                                      scaledFuel.notes,
+                                      style: textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ],
+                              ],
+                            ),
+                          ),
+                        ],
                       ],
-                    ),
-                    const SizedBox(height: 14),
-                    _FuelNoteRow(
-                      label: 'PRE-SESSION',
-                      text: scaledFuel.preWorkout,
-                    ),
-                    const SizedBox(height: 8),
-                    _FuelNoteRow(
-                      label: 'POST-SESSION',
-                      text: scaledFuel.postWorkout,
-                    ),
-                    const SizedBox(height: 8),
-                    _FuelNoteRow(
-                      label: 'HYDRATION',
-                      text: '${scaledFuel.hydrationLiters} L / day target',
-                    ),
-                    if (scaledFuel.notes.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(scaledFuel.notes, style: textTheme.bodySmall),
-                    ],
-                  ],
-                ],
               ),
             ),
-          ],
-        ],
+          );
+        },
       ),
     );
   }

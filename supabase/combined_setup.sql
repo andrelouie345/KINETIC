@@ -141,7 +141,6 @@ CREATE TABLE IF NOT EXISTS public.exercises (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   wger_id INTEGER UNIQUE,
   wger_uuid UUID UNIQUE,
-  slug TEXT UNIQUE,                    -- slug-based lookup key (e.g. 'ex-barbell-bench-press')
   name TEXT NOT NULL,
   description TEXT NOT NULL DEFAULT '',
   category TEXT NOT NULL,
@@ -160,7 +159,6 @@ CREATE TABLE IF NOT EXISTS public.exercises (
 );
 
 CREATE INDEX IF NOT EXISTS idx_exercises_category ON public.exercises (category);
-CREATE UNIQUE INDEX IF NOT EXISTS idx_exercises_slug ON public.exercises (slug) WHERE slug IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_exercises_created_by ON public.exercises (created_by)
   WHERE created_by IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_exercises_primary_muscles ON public.exercises USING GIN (primary_muscles);
@@ -333,7 +331,7 @@ CREATE TABLE IF NOT EXISTS public.workout_sets (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   workout_id UUID NOT NULL REFERENCES public.workouts(id) ON DELETE CASCADE,
   user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  exercise_id TEXT NOT NULL DEFAULT 'ex-unknown', -- slug ref (e.g. 'ex-barbell-bench-press')
+  exercise_id UUID NOT NULL REFERENCES public.exercises(id) ON DELETE RESTRICT,
   set_number INTEGER NOT NULL CHECK (set_number > 0),
   set_type TEXT NOT NULL DEFAULT 'working'
     CHECK (set_type IN ('warmup', 'working', 'dropset', 'failure', 'amrap')),
@@ -864,13 +862,6 @@ ALTER TABLE public.exercises
   ADD COLUMN IF NOT EXISTS default_round_seconds INTEGER NOT NULL DEFAULT 180
     CHECK (default_round_seconds BETWEEN 30 AND 600);
 
--- Add slug column for slug-based lookups (matches Flutter app ex-* IDs).
-ALTER TABLE public.exercises
-  ADD COLUMN IF NOT EXISTS slug TEXT;
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_exercises_slug ON public.exercises (slug)
-  WHERE slug IS NOT NULL;
-
 CREATE INDEX IF NOT EXISTS idx_exercises_tracking_type
   ON public.exercises (tracking_type);
 
@@ -879,46 +870,6 @@ CREATE INDEX IF NOT EXISTS idx_exercises_tracking_type
 -- =============================================================================
 -- MMA Technique Tutorials Module
 -- =============================================================================
-
--- ============ MIGRATION: 20261130000003_fix_workout_sets_exercise_id.sql ============
--- =============================================================================
--- Fix: workout_sets.exercise_id UUID FK → TEXT (slug-based)
--- The Flutter app stores exercise IDs as slug strings ('ex-barbell-bench-press').
--- This converts the column from UUID FK to TEXT so slugs sync cleanly.
--- =============================================================================
-DO $$
-BEGIN
-  -- Only run if exercise_id is still UUID type (first-time migration).
-  IF EXISTS (
-    SELECT 1 FROM information_schema.columns
-    WHERE table_schema = 'public'
-      AND table_name = 'workout_sets'
-      AND column_name = 'exercise_id'
-      AND data_type = 'uuid'
-  ) THEN
-    -- Add temporary slug column.
-    ALTER TABLE public.workout_sets ADD COLUMN IF NOT EXISTS exercise_slug TEXT DEFAULT 'ex-unknown';
-    -- Backfill from exercises.slug where UUID matches.
-    UPDATE public.workout_sets ws
-    SET exercise_slug = COALESCE(e.slug, 'ex-unknown')
-    FROM public.exercises e
-    WHERE ws.exercise_id::text = e.id::text;
-    -- Drop FK-constrained UUID column.
-    ALTER TABLE public.workout_sets DROP COLUMN exercise_id;
-    -- Promote slug column to exercise_id.
-    ALTER TABLE public.workout_sets RENAME COLUMN exercise_slug TO exercise_id;
-  END IF;
-END;
-$$;
-
--- Recreate indexes after column swap.
-DROP INDEX IF EXISTS idx_workout_sets_user_exercise;
-CREATE INDEX IF NOT EXISTS idx_workout_sets_user_exercise
-  ON public.workout_sets (user_id, exercise_id, completed_at DESC);
-DROP INDEX IF EXISTS idx_workout_sets_user_prs;
-CREATE INDEX IF NOT EXISTS idx_workout_sets_user_prs
-  ON public.workout_sets (user_id, exercise_id, e1rm_kg DESC)
-  WHERE is_pr = TRUE;
 
 CREATE TABLE IF NOT EXISTS public.mma_tutorials (
   id TEXT PRIMARY KEY,
@@ -945,6 +896,214 @@ CREATE POLICY "mma_tutorials_select_all"
   ON public.mma_tutorials
   FOR SELECT
   USING (true);
+
+
+-- ============ MIGRATION: 20261130000003_fix_workout_sets_exercise_id.sql ============
+-- =============================================================================
+-- Migration: Fix workout_sets.exercise_id type mismatch
+--
+-- Problem: The Flutter app stores exercise IDs as slug strings like
+--   'ex-barbell-bench-press', but workout_sets.exercise_id was defined as
+--   UUID FK → exercises.id. Supabase rejects the slug → sync RETRY loop.
+--
+-- Fix: Change exercise_id to TEXT (keep slug), add slug column to exercises.
+-- =============================================================================
+
+-- 1. Add a slug column to exercises (derived from wger_id or name) so we can
+--    look exercises up by either UUID or slug.
+ALTER TABLE public.exercises
+  ADD COLUMN IF NOT EXISTS slug TEXT;
+
+-- Backfill slugs for existing seeded exercises using their name.
+-- Format: lowercase, spaces → hyphens, stripped non-alphanum, prefixed 'ex-'
+UPDATE public.exercises
+SET slug = 'ex-' || lower(regexp_replace(name, '[^a-zA-Z0-9]+', '-', 'g'))
+WHERE slug IS NULL;
+
+-- Make slug unique so lookups are reliable.
+CREATE UNIQUE INDEX IF NOT EXISTS idx_exercises_slug ON public.exercises (slug)
+  WHERE slug IS NOT NULL;
+
+-- 2. Drop the FK constraint + change exercise_id to TEXT on workout_sets
+--    safely inside an idempotent DO block.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'workout_sets'
+      AND column_name = 'exercise_id'
+      AND data_type = 'uuid'
+  ) THEN
+    ALTER TABLE public.workout_sets ADD COLUMN IF NOT EXISTS exercise_slug TEXT DEFAULT 'ex-unknown';
+    UPDATE public.workout_sets ws
+    SET exercise_slug = COALESCE(e.slug, 'ex-unknown')
+    FROM public.exercises e
+    WHERE ws.exercise_id::text = e.id::text;
+    ALTER TABLE public.workout_sets DROP COLUMN exercise_id;
+    ALTER TABLE public.workout_sets RENAME COLUMN exercise_slug TO exercise_id;
+  END IF;
+END;
+$$;
+
+-- 3. Recreate the index we lost when dropping the column.
+DROP INDEX IF EXISTS idx_workout_sets_user_exercise;
+CREATE INDEX IF NOT EXISTS idx_workout_sets_user_exercise
+  ON public.workout_sets (user_id, exercise_id, completed_at DESC);
+
+DROP INDEX IF EXISTS idx_workout_sets_user_prs;
+CREATE INDEX IF NOT EXISTS idx_workout_sets_user_prs
+  ON public.workout_sets (user_id, exercise_id, e1rm_kg DESC)
+  WHERE is_pr = TRUE;
+
+-- 4. RLS policies already reference user_id only — no changes needed.
+
+
+-- ============ MIGRATION: 20261201000001_part_a_custom_workouts_and_tdee.sql ============
+-- =============================================================================
+-- Athletic Performance — Final Phase (Part A):
+--   1. `public.custom_workouts` & `public.custom_workout_exercises` + RLS
+--   2. TDEE biometric & goal fields on `public.profiles`
+-- =============================================================================
+
+-- 1. Extend profiles with Mifflin-St Jeor TDEE calculator columns
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS age INTEGER NOT NULL DEFAULT 26
+    CHECK (age BETWEEN 13 AND 100),
+  ADD COLUMN IF NOT EXISTS sex TEXT NOT NULL DEFAULT 'male'
+    CHECK (sex IN ('male', 'female')),
+  ADD COLUMN IF NOT EXISTS activity_level TEXT NOT NULL DEFAULT 'moderate'
+    CHECK (activity_level IN ('sedentary', 'light', 'moderate', 'active', 'very_active')),
+  ADD COLUMN IF NOT EXISTS goal_mode TEXT NOT NULL DEFAULT 'maintain'
+    CHECK (goal_mode IN ('cut', 'maintain', 'bulk'));
+
+-- 2. Custom Workouts header table
+CREATE TABLE IF NOT EXISTS public.custom_workouts (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  title TEXT NOT NULL,
+  discipline TEXT NOT NULL DEFAULT 'Athletic',
+  notes TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_custom_workouts_user_updated
+  ON public.custom_workouts (user_id, updated_at DESC);
+
+DROP TRIGGER IF EXISTS set_custom_workouts_updated_at ON public.custom_workouts;
+CREATE TRIGGER set_custom_workouts_updated_at
+  BEFORE UPDATE ON public.custom_workouts
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_updated_at();
+
+ALTER TABLE public.custom_workouts ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "custom_workouts_select_own" ON public.custom_workouts;
+DROP POLICY IF EXISTS "custom_workouts_select_own" ON public.custom_workouts;
+CREATE POLICY "custom_workouts_select_own"
+  ON public.custom_workouts
+  FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "custom_workouts_insert_own" ON public.custom_workouts;
+DROP POLICY IF EXISTS "custom_workouts_insert_own" ON public.custom_workouts;
+CREATE POLICY "custom_workouts_insert_own"
+  ON public.custom_workouts
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "custom_workouts_update_own" ON public.custom_workouts;
+DROP POLICY IF EXISTS "custom_workouts_update_own" ON public.custom_workouts;
+CREATE POLICY "custom_workouts_update_own"
+  ON public.custom_workouts
+  FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "custom_workouts_delete_own" ON public.custom_workouts;
+DROP POLICY IF EXISTS "custom_workouts_delete_own" ON public.custom_workouts;
+CREATE POLICY "custom_workouts_delete_own"
+  ON public.custom_workouts
+  FOR DELETE
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+-- 3. Custom Workout Exercises line-items table
+CREATE TABLE IF NOT EXISTS public.custom_workout_exercises (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  custom_workout_id UUID NOT NULL REFERENCES public.custom_workouts(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  exercise_id TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 0 CHECK (sort_order >= 0),
+  target_sets INTEGER NOT NULL DEFAULT 3 CHECK (target_sets BETWEEN 1 AND 20),
+  target_reps INTEGER NOT NULL DEFAULT 10 CHECK (target_reps BETWEEN 1 AND 999),
+  round_seconds INTEGER NOT NULL DEFAULT 180 CHECK (round_seconds BETWEEN 30 AND 600),
+  rest_seconds INTEGER NOT NULL DEFAULT 90 CHECK (rest_seconds BETWEEN 15 AND 600),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_custom_workout_exercises_parent_order
+  ON public.custom_workout_exercises (custom_workout_id, sort_order);
+
+DROP TRIGGER IF EXISTS set_custom_workout_exercises_updated_at ON public.custom_workout_exercises;
+CREATE TRIGGER set_custom_workout_exercises_updated_at
+  BEFORE UPDATE ON public.custom_workout_exercises
+  FOR EACH ROW
+  EXECUTE FUNCTION public.handle_updated_at();
+
+ALTER TABLE public.custom_workout_exercises ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "custom_workout_exercises_select_own" ON public.custom_workout_exercises;
+DROP POLICY IF EXISTS "custom_workout_exercises_select_own" ON public.custom_workout_exercises;
+CREATE POLICY "custom_workout_exercises_select_own"
+  ON public.custom_workout_exercises
+  FOR SELECT
+  TO authenticated
+  USING (auth.uid() = user_id);
+
+DROP POLICY IF EXISTS "custom_workout_exercises_insert_own" ON public.custom_workout_exercises;
+DROP POLICY IF EXISTS "custom_workout_exercises_insert_own" ON public.custom_workout_exercises;
+CREATE POLICY "custom_workout_exercises_insert_own"
+  ON public.custom_workout_exercises
+  FOR INSERT
+  TO authenticated
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1
+      FROM public.custom_workouts cw
+      WHERE cw.id = custom_workout_id AND cw.user_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "custom_workout_exercises_update_own" ON public.custom_workout_exercises;
+DROP POLICY IF EXISTS "custom_workout_exercises_update_own" ON public.custom_workout_exercises;
+CREATE POLICY "custom_workout_exercises_update_own"
+  ON public.custom_workout_exercises
+  FOR UPDATE
+  TO authenticated
+  USING (auth.uid() = user_id)
+  WITH CHECK (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1
+      FROM public.custom_workouts cw
+      WHERE cw.id = custom_workout_id AND cw.user_id = auth.uid()
+    )
+  );
+
+DROP POLICY IF EXISTS "custom_workout_exercises_delete_own" ON public.custom_workout_exercises;
+DROP POLICY IF EXISTS "custom_workout_exercises_delete_own" ON public.custom_workout_exercises;
+CREATE POLICY "custom_workout_exercises_delete_own"
+  ON public.custom_workout_exercises
+  FOR DELETE
+  TO authenticated
+  USING (auth.uid() = user_id);
 
 
 -- ============ SEED DATA ============
@@ -1978,12 +2137,6 @@ ON CONFLICT (wger_id) DO UPDATE SET
   demo_frames = EXCLUDED.demo_frames,
   form_cues = EXCLUDED.form_cues;
 
--- Backfill slugs for all exercises so workout_sets can reference them by slug.
--- Slug format matches Flutter app: 'ex-' + lowercase name with spaces→hyphens.
-UPDATE public.exercises
-SET slug = 'ex-' || lower(regexp_replace(name, '[^a-zA-Z0-9]+', '-', 'g'))
-WHERE slug IS NULL;
-
 INSERT INTO public.athlete_programs (
   slug,
   athlete_name,
@@ -2010,8 +2163,8 @@ INSERT INTO public.athlete_programs (
     '666 Explosive Court Protocol',
     'Basketball',
     'Athletic',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Kobe_Bryant_2014.jpg/640px-Kobe_Bryant_2014.jpg',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Kobe_Bryant_2014.jpg/640px-Kobe_Bryant_2014.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/0/0f/Kobe_Bryant_dunking_2013.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/0/0f/Kobe_Bryant_dunking_2013.jpg',
     'Relentless off-season strength, vertical force development, and late-game anaerobic work capacity built for four-quarter dominance.',
     6,
     5,
@@ -2030,8 +2183,8 @@ INSERT INTO public.athlete_programs (
     'Match-Day Speed & Core Blueprint',
     'Football / Soccer',
     'Lean',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Cristiano_Ronaldo_2018.jpg/640px-Cristiano_Ronaldo_2018.jpg',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Cristiano_Ronaldo_2018.jpg/640px-Cristiano_Ronaldo_2018.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Ronaldo_free_kick.jpg/960px-Ronaldo_free_kick.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Ronaldo_free_kick.jpg/960px-Ronaldo_free_kick.jpg',
     'Single-leg acceleration power, low-body-fat lean conditioning, and high-frequency core armor built for 90-minute pitch speed.',
     8,
     5,
@@ -2050,8 +2203,8 @@ INSERT INTO public.athlete_programs (
     'Championship 5-Round Engine',
     'Mixed Martial Arts',
     'MMA',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Georges_St-Pierre_2012.jpg/640px-Georges_St-Pierre_2012.jpg',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Georges_St-Pierre_2012.jpg/640px-Georges_St-Pierre_2012.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/6/69/Georges_St-Pierre_crop.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/6/69/Georges_St-Pierre_crop.jpg',
     'Gymnastic strength, explosive takedown hip drive, and championship 5-minute round conditioning built for relentless fight pace.',
     8,
     5,
@@ -2070,8 +2223,8 @@ INSERT INTO public.athlete_programs (
     'Max Velocity Sprint & Power Block',
     'Track & Field',
     'Athletic',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Usain_Bolt_after_4_%C3%97_100_m_Rio_2016.jpg/640px-Usain_Bolt_after_4_%C3%97_100_m_Rio_2016.jpg',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Usain_Bolt_after_4_%C3%97_100_m_Rio_2016.jpg/640px-Usain_Bolt_after_4_%C3%97_100_m_Rio_2016.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Usain_BoltLondon2012.jpg/960px-Usain_BoltLondon2012.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Usain_BoltLondon2012.jpg/960px-Usain_BoltLondon2012.jpg',
     'High-neural-output heavy lifts paired with maximal ground-contact force and rigid trunk mechanics for peak top-end speed.',
     6,
     4,
@@ -2090,8 +2243,8 @@ INSERT INTO public.athlete_programs (
     'Relative Strength & Bar Mastery',
     'Street Workout',
     'Calisthenics',
-    'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?auto=format&fit=crop&w=640&q=80',
-    'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?auto=format&fit=crop&w=640&q=80',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/02025_0832_Street_workout_in_Bielsko-Bia%C5%82a.jpg/960px-02025_0832_Street_workout_in_Bielsko-Bia%C5%82a.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/02025_0832_Street_workout_in_Bielsko-Bia%C5%82a.jpg/960px-02025_0832_Street_workout_in_Bielsko-Bia%C5%82a.jpg',
     'High-tension bodyweight progressions combining strict bar strength, dips, and gymnastic core control anywhere.',
     6,
     5,
@@ -2110,8 +2263,8 @@ INSERT INTO public.athlete_programs (
     'Baseline Rotational Power & Agility',
     'Tennis',
     'Athletic',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Serena_Williams_at_2013_US_Open.jpg/640px-Serena_Williams_at_2013_US_Open.jpg',
-    'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Serena_Williams_at_2013_US_Open.jpg/640px-Serena_Williams_at_2013_US_Open.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Serena_Williams_forehand.jpg/960px-Serena_Williams_forehand.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Serena_Williams_forehand.jpg/960px-Serena_Williams_forehand.jpg',
     'Lateral deceleration, violent rotational core torque, and shoulder durability engineered for Grand Slam match endurance.',
     6,
     5,
@@ -2123,6 +2276,126 @@ INSERT INTO public.athlete_programs (
     ARRAY['Dumbbells', 'Kettlebell', 'Cable / Band', 'Bench'],
     '[{"day": 1, "label": "Rotational Torque & Legs", "exercises": [{"name": "Goblet Squat", "sets": 4, "reps": 10, "restSeconds": 75}, {"name": "Cable / Band Woodchopper", "sets": 4, "reps": 12, "restSeconds": 60}]}]'::jsonb,
     '{"dailyCalories": 2850, "proteinG": 175, "carbsG": 355, "fatG": 78, "hydrationLiters": 4.0, "preWorkout": "90m prior: Oats, almond butter, chia & berries", "postWorkout": "Plant-forward bowl with brown rice, salmon/tofu, greens"}'::jsonb
+  ),
+  (
+    'arnold-golden-era-hypertrophy',
+    'Arnold Schwarzenegger',
+    'Golden Era High-Volume Split',
+    'Bodybuilding',
+    'Lean',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Arnold_Schwarzenegger_being_filmed_for_Pumping_Iron.jpg/960px-Arnold_Schwarzenegger_being_filmed_for_Pumping_Iron.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Arnold_Schwarzenegger_being_filmed_for_Pumping_Iron.jpg/960px-Arnold_Schwarzenegger_being_filmed_for_Pumping_Iron.jpg',
+    'Antagonist chest-and-back supersets, peak contraction isolation, and classic symmetry volume engineered for upper-torso density.',
+    8,
+    6,
+    'pro',
+    1.00,
+    '{"rookie": 0.65, "amateur": 0.85, "pro": 1.00}'::jsonb,
+    '{"rookie": 1.25, "amateur": 1.10, "pro": 1.00}'::jsonb,
+    ARRAY['Antagonist Supersets', 'Chest & Back', 'Classic Symmetry'],
+    ARRAY['Barbell', 'Dumbbells', 'Bench', 'Pull-Up Bar', 'Cable / Band'],
+    '[{"day": 1, "label": "Chest & Back Antagonist", "exercises": [{"exerciseId": "ex-barbell-bench-press", "name": "Barbell Bench Press", "sets": 5, "reps": 8, "restSeconds": 90}, {"exerciseId": "ex-pull-up", "name": "Strict Pull-Ups", "sets": 5, "reps": 10, "restSeconds": 90}]}]'::jsonb,
+    '{"dailyCalories": 3650, "proteinG": 240, "carbsG": 420, "fatG": 105, "hydrationLiters": 4.5, "preWorkout": "90m prior: Eggs, oats, whole-milk whey shake", "postWorkout": "Sirloin steak, baked potato, steamed greens"}'::jsonb
+  ),
+  (
+    'coleman-heavy-compound-mass',
+    'Ronnie Coleman',
+    'Heavy Compound Density Protocol',
+    'Bodybuilding',
+    'Lean',
+    'https://upload.wikimedia.org/wikipedia/commons/f/fb/Ronnie_Coleman_8_x_Mr_Olympia_-_2009_-_5.png',
+    'https://upload.wikimedia.org/wikipedia/commons/f/fb/Ronnie_Coleman_8_x_Mr_Olympia_-_2009_-_5.png',
+    'Foundational heavy barbell triples paired with high-rep hypertrophy finishers across squats, pulls, and overhead presses.',
+    8,
+    5,
+    'pro',
+    1.00,
+    '{"rookie": 0.65, "amateur": 0.85, "pro": 1.00}'::jsonb,
+    '{"rookie": 1.25, "amateur": 1.10, "pro": 1.00}'::jsonb,
+    ARRAY['Raw Strength', 'Back Thickness', 'Leg Drive'],
+    ARRAY['Barbell', 'Squat Rack', 'Dumbbells', 'Bench'],
+    '[{"day": 1, "label": "Heavy Posterior & Squats", "exercises": [{"exerciseId": "ex-barbell-back-squat", "name": "Barbell Back Squat", "sets": 5, "reps": 8, "restSeconds": 120}, {"exerciseId": "ex-deadlift", "name": "Conventional Barbell Deadlift", "sets": 4, "reps": 6, "restSeconds": 120}]}]'::jsonb,
+    '{"dailyCalories": 4200, "proteinG": 285, "carbsG": 495, "fatG": 115, "hydrationLiters": 5.0, "preWorkout": "90m prior: Chicken breast, grits, egg whites", "postWorkout": "Lean beef, white rice, green beans + dextrose"}'::jsonb
+  ),
+  (
+    'khabib-dagestani-pressure-camp',
+    'Khabib Nurmagomedov',
+    'Dagestani Pressure & Chain Grappling',
+    'Sambo / MMA',
+    'MMA',
+    'https://upload.wikimedia.org/wikipedia/commons/8/80/Khabib_Nurmagomedov_2.png',
+    'https://upload.wikimedia.org/wikipedia/commons/8/80/Khabib_Nurmagomedov_2.png',
+    'Relentless cage wrestling, hip-escape scrambles, and deep lactic tolerance designed to break opponents over five championship rounds.',
+    8,
+    6,
+    'pro',
+    1.00,
+    '{"rookie": 0.65, "amateur": 0.85, "pro": 1.00}'::jsonb,
+    '{"rookie": 1.25, "amateur": 1.10, "pro": 1.00}'::jsonb,
+    ARRAY['Chain Wrestling', 'Isometric Grip', 'Cardio Pressure'],
+    ARRAY['Bodyweight', 'Pull-Up Bar', 'Kettlebell', 'Heavy Bag'],
+    '[{"day": 1, "label": "Takedown Chain & Scramble Engine", "exercises": [{"exerciseId": "ex-sprawl-shadowbox", "name": "Sprawl-to-Shot Drill", "sets": 4, "reps": 3, "restSeconds": 60}, {"exerciseId": "ex-kettlebell-swing", "name": "Kettlebell Swings", "sets": 5, "reps": 15, "restSeconds": 60}]}]'::jsonb,
+    '{"dailyCalories": 2950, "proteinG": 205, "carbsG": 340, "fatG": 80, "hydrationLiters": 4.6, "preWorkout": "75m prior: Buckwheat porridge, berries, honey", "postWorkout": "Grilled lamb/chicken, brown rice, greens"}'::jsonb
+  ),
+  (
+    'pacman-12-round-speed-engine',
+    'Manny Pacquiao',
+    '12-Round Angle & Speed Conditioning',
+    'Boxing',
+    'MMA',
+    'https://upload.wikimedia.org/wikipedia/commons/0/08/Pacquiao_ring_entrance.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/0/08/Pacquiao_ring_entrance.jpg',
+    'High-cadence footwork, multi-angle southpaw flurries, jump-rope stamina, and rotational core conditioning for nonstop fight volume.',
+    8,
+    6,
+    'pro',
+    1.00,
+    '{"rookie": 0.65, "amateur": 0.85, "pro": 1.00}'::jsonb,
+    '{"rookie": 1.25, "amateur": 1.10, "pro": 1.00}'::jsonb,
+    ARRAY['Hand Speed', 'Footwork Angles', 'Core Endurance'],
+    ARRAY['Bodyweight', 'Heavy Bag', 'Jump Rope'],
+    '[{"day": 1, "label": "Speed Bag, Footwork & Core", "exercises": [{"exerciseId": "ex-shadowboxing", "name": "Shadowboxing (Combos + Head Movement)", "sets": 4, "reps": 3, "restSeconds": 60}, {"exerciseId": "ex-heavy-bag-rounds", "name": "Heavy Bag Rounds (Boxing / Muay Thai)", "sets": 4, "reps": 3, "restSeconds": 60}]}]'::jsonb,
+    '{"dailyCalories": 3300, "proteinG": 195, "carbsG": 440, "fatG": 78, "hydrationLiters": 4.8, "preWorkout": "60m prior: Steamed rice, boiled eggs, banana", "postWorkout": "Beef broth soup, jasmine rice, lean grilled fish"}'::jsonb
+  ),
+  (
+    'biles-explosive-gymnastics-power',
+    'Simone Biles',
+    'Explosive Vault & Air-Control Core',
+    'Artistic Gymnastics',
+    'Calisthenics',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Simone_Biles_2016_Rio_beam.jpg/960px-Simone_Biles_2016_Rio_beam.jpg',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Simone_Biles_2016_Rio_beam.jpg/960px-Simone_Biles_2016_Rio_beam.jpg',
+    'Ballistic floor takeoff power, iron-clad hollow body compression, and shoulder stability built for elite aerial tumbling.',
+    6,
+    5,
+    'amateur',
+    0.85,
+    '{"rookie": 0.65, "amateur": 0.85, "pro": 1.00}'::jsonb,
+    '{"rookie": 1.25, "amateur": 1.10, "pro": 1.00}'::jsonb,
+    ARRAY['Core Compression', 'Explosive Push', 'Shoulder Control'],
+    ARRAY['Bodyweight', 'Pull-Up Bar'],
+    '[{"day": 1, "label": "Aerial Power & Compression", "exercises": [{"exerciseId": "ex-explosive-pushup", "name": "Plyometric Push-Ups", "sets": 4, "reps": 10, "restSeconds": 75}, {"exerciseId": "ex-pike-pushup", "name": "Pike Push-Ups", "sets": 4, "reps": 10, "restSeconds": 75}]}]'::jsonb,
+    '{"dailyCalories": 2500, "proteinG": 160, "carbsG": 315, "fatG": 68, "hydrationLiters": 3.5, "preWorkout": "60m prior: Fruit smoothie, oats, honey", "postWorkout": "Grilled salmon, roasted sweet potato, greens"}'::jsonb
+  ),
+  (
+    'bruce-lee-dragon-flag-iron',
+    'Bruce Lee',
+    'Dragon Flag Isometric & Speed Blueprint',
+    'Martial Arts',
+    'Calisthenics',
+    'https://upload.wikimedia.org/wikipedia/commons/c/ca/Bruce_Lee_1973.jpg',
+    'https://upload.wikimedia.org/wikipedia/commons/c/ca/Bruce_Lee_1973.jpg',
+    'Extreme core tension, forearm-to-lat pulling efficiency, and razor-lean isometric bodyweight control with zero wasted mass.',
+    6,
+    5,
+    'pro',
+    1.00,
+    '{"rookie": 0.65, "amateur": 0.85, "pro": 1.00}'::jsonb,
+    '{"rookie": 1.25, "amateur": 1.10, "pro": 1.00}'::jsonb,
+    ARRAY['Core Tension', 'Isometrics', 'Relative Strength'],
+    ARRAY['Bodyweight', 'Pull-Up Bar'],
+    '[{"day": 1, "label": "Core Armor & Relative Power", "exercises": [{"exerciseId": "ex-diamond-pushup", "name": "Diamond Push-Ups", "sets": 4, "reps": 15, "restSeconds": 60}, {"exerciseId": "ex-pull-up", "name": "Strict Pull-Ups", "sets": 4, "reps": 12, "restSeconds": 75}]}]'::jsonb,
+    '{"dailyCalories": 2600, "proteinG": 175, "carbsG": 305, "fatG": 70, "hydrationLiters": 3.8, "preWorkout": "60m prior: Royal jelly, ginseng tea, rice cakes", "postWorkout": "Stir-fried lean beef/chicken, broccoli, jasmine rice"}'::jsonb
   )
 ON CONFLICT (slug) DO UPDATE SET
   image_url = EXCLUDED.image_url,
@@ -2162,3 +2435,110 @@ UPDATE public.skill_nodes c SET parent_node_id = p.id FROM public.skill_nodes p 
 UPDATE public.skill_nodes c SET parent_node_id = p.id FROM public.skill_nodes p WHERE c.slug = 'mma-rotational-takedown' AND p.slug = 'mma-explosive-hip-snap';
 UPDATE public.skill_nodes c SET parent_node_id = p.id FROM public.skill_nodes p WHERE c.slug = 'mma-anti-rotation-row' AND p.slug = 'mma-rotational-takedown';
 
+
+-- ============ MIGRATION: 20261202000001_fix_sync_grants_and_types.sql ============
+GRANT USAGE ON SCHEMA public TO anon, authenticated, service_role;
+
+GRANT SELECT ON public.exercises TO anon, authenticated;
+GRANT SELECT ON public.athlete_programs TO anon, authenticated;
+GRANT SELECT ON public.skill_nodes TO anon, authenticated;
+GRANT SELECT ON public.mma_tutorials TO anon, authenticated;
+
+GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated;
+GRANT ALL ON ALL TABLES IN SCHEMA public TO service_role;
+GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO service_role;
+
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public
+  GRANT USAGE, SELECT ON SEQUENCES TO authenticated;
+
+ALTER TABLE public.workouts
+  DROP CONSTRAINT IF EXISTS workouts_program_id_fkey;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'workouts'
+      AND column_name = 'program_id'
+      AND data_type = 'uuid'
+  ) THEN
+    ALTER TABLE public.workouts
+      ALTER COLUMN program_id TYPE TEXT USING program_id::text;
+  END IF;
+END;
+$$;
+
+ALTER TABLE public.user_skill_progress
+  DROP CONSTRAINT IF EXISTS user_skill_progress_skill_node_id_fkey,
+  DROP CONSTRAINT IF EXISTS user_skill_progress_source_workout_id_fkey;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'user_skill_progress'
+      AND column_name = 'skill_node_id'
+      AND data_type = 'uuid'
+  ) THEN
+    ALTER TABLE public.user_skill_progress
+      ALTER COLUMN skill_node_id TYPE TEXT USING skill_node_id::text;
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'user_skill_progress'
+      AND column_name = 'source_workout_id'
+      AND data_type = 'uuid'
+  ) THEN
+    ALTER TABLE public.user_skill_progress
+      ALTER COLUMN source_workout_id TYPE TEXT USING source_workout_id::text;
+  END IF;
+END;
+$$;
+
+DO $$
+DECLARE
+  c_name TEXT;
+BEGIN
+  FOR c_name IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'public.saved_meals'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%source%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.saved_meals DROP CONSTRAINT IF EXISTS %I', c_name);
+  END LOOP;
+
+  ALTER TABLE public.saved_meals
+    ADD CONSTRAINT saved_meals_source_check
+    CHECK (source IN ('open_food_facts', 'usda', 'vision_ai', 'ai_estimate', 'custom'));
+
+  FOR c_name IN
+    SELECT conname FROM pg_constraint
+    WHERE conrelid = 'public.meal_logs'::regclass
+      AND contype = 'c'
+      AND pg_get_constraintdef(oid) LIKE '%source%'
+  LOOP
+    EXECUTE format('ALTER TABLE public.meal_logs DROP CONSTRAINT IF EXISTS %I', c_name);
+  END LOOP;
+
+  ALTER TABLE public.meal_logs
+    ADD CONSTRAINT meal_logs_source_check
+    CHECK (source IN ('open_food_facts', 'usda', 'vision_ai', 'ai_estimate', 'custom', 'saved_meal'));
+END;
+$$;
+
+INSERT INTO public.profiles (id, display_name)
+SELECT
+  id,
+  COALESCE(raw_user_meta_data ->> 'display_name', split_part(email, '@', 1))
+FROM auth.users
+ON CONFLICT (id) DO NOTHING;
+
+NOTIFY pgrst, 'reload schema';

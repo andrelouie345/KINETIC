@@ -1,0 +1,165 @@
+name: Production Release (Android & iOS)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build_android:
+    name: Build Signed Android .aab
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze & Test
+        run: |
+          flutter analyze --fatal-infos
+          flutter test
+
+      - name: Decode Android release keystore
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        shell: bash
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 --decode > "${{ runner.temp }}/release-keystore.jks"
+          echo "ANDROID_KEYSTORE_PATH=${{ runner.temp }}/release-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Build Android App Bundle (.aab)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          flutter build appbundle --release \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+
+      - name: Remove temporary keystore
+        if: always()
+        shell: bash
+        run: rm -f "${{ runner.temp }}/release-keystore.jks"
+
+      - name: Upload Android App Bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release-aab
+          path: app/build/app/outputs/bundle/release/app-release.aab
+
+  build_ios:
+    name: Build iOS Release Artifact
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Verify iOS CocoaPods (if present)
+        run: |
+          if [ -f ios/Podfile ]; then
+            cd ios && pod install
+          fi
+
+      - name: Build signed iOS .ipa (when signing certificate is configured)
+        if: ${{ secrets.IOS_BUILD_CERTIFICATE_BASE64 != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' }}
+        shell: bash
+        run: |
+          KEYCHAIN_PATH="${{ runner.temp }}/app-signing.keychain-db"
+          echo "${{ secrets.IOS_BUILD_CERTIFICATE_BASE64 }}" | base64 --decode > "${{ runner.temp }}/cert.p12"
+          echo "${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}" | base64 --decode > "${{ runner.temp }}/profile.mobileprovision"
+
+          security create-keychain -p "${{ secrets.IOS_KEYCHAIN_PASSWORD }}" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "${{ secrets.IOS_KEYCHAIN_PASSWORD }}" "$KEYCHAIN_PATH"
+          security import "${{ runner.temp }}/cert.p12" -P "${{ secrets.IOS_P12_PASSWORD }}" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p "$HOME/Library/MobileDevice/Provisioning Profiles"
+          cp "${{ runner.temp }}/profile.mobileprovision" "$HOME/Library/MobileDevice/Provisioning Profiles/"
+
+          flutter build ipa --release \
+            --export-options-plist=ios/ExportOptions.plist \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+
+          mkdir -p build/ios/release-artifacts
+          cp build/ios/ipa/*.ipa build/ios/release-artifacts/
+
+      - name: Build unsigned iOS archive (fallback without Apple certs)
+        if: ${{ secrets.IOS_BUILD_CERTIFICATE_BASE64 == '' || secrets.IOS_PROVISIONING_PROFILE_BASE64 == '' }}
+        shell: bash
+        run: |
+          flutter build ios --release --no-codesign \
+            --dart-define=SUPABASE_URL="${{ secrets.SUPABASE_URL }}" \
+            --dart-define=SUPABASE_ANON_KEY="${{ secrets.SUPABASE_ANON_KEY }}"
+          mkdir -p build/ios/release-artifacts
+          tar -czf build/ios/release-artifacts/Runner-ios-unsigned.tar.gz -C build/ios/iphoneos Runner.app
+
+      - name: Clean temporary signing files
+        if: always()
+        shell: bash
+        run: |
+          rm -f "${{ runner.temp }}/cert.p12" "${{ runner.temp }}/profile.mobileprovision" "${{ runner.temp }}/app-signing.keychain-db"
+
+      - name: Upload iOS release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-release-artifact
+          path: app/build/ios/release-artifacts/*
+
+  publish_release:
+    name: Publish GitHub Release
+    needs: [build_android, build_ios]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download Android .aab
+        uses: actions/download-artifact@v4
+        with:
+          name: android-release-aab
+          path: release-assets
+
+      - name: Download iOS artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: ios-release-artifact
+          path: release-assets
+
+      - name: Attach release artifacts to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: release-assets/*

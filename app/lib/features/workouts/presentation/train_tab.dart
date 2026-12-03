@@ -4,13 +4,17 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/unit_converter.dart';
 import '../../../core/widgets/editorial_primitives.dart';
+import '../../../core/widgets/kinetic_gradient_hero.dart';
 import '../../profile/application/user_profile_provider.dart';
 import '../../skills/presentation/skill_tree_screen.dart';
 import '../application/active_workout_controller.dart';
+import '../application/custom_workouts_provider.dart';
 import '../application/workout_providers.dart';
 import '../application/workout_timers_controller.dart';
 import '../domain/workout_models.dart';
 import 'active_workout_screen.dart';
+import 'custom_workout_builder_screen.dart';
+import 'widgets/mma_motion_player.dart';
 import 'widgets/mma_tutorial_sheet.dart';
 import 'widgets/readiness_check_card.dart';
 import 'workout_history_screen.dart';
@@ -90,8 +94,8 @@ class TrainTab extends ConsumerWidget {
         Text('BUILD YOUR\nSESSION', style: textTheme.displaySmall),
         const SizedBox(height: 8),
         Text(
-          'Select your discipline, equipment, time budget, and joint constraints. '
-          'Every set logs offline via Drift SQLite.',
+          'Select your discipline, equipment, time budget, and joint profile '
+          'to build your session in seconds.',
           style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: 16),
@@ -431,7 +435,30 @@ class TrainTab extends ConsumerWidget {
         const TechnicalCalloutLine(
           index: '06',
           label: 'Generated Blueprint',
-          trailing: 'Offline Ready',
+          trailing: 'Progressive Split',
+        ),
+        const SizedBox(height: 10),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (var d = 0; d < 4; d++) ...[
+                if (d > 0) const SizedBox(width: 8),
+                ChoiceChip(
+                  key: Key('train_day_chip_$d'),
+                  label: Text(switch (d) {
+                    0 => 'Day 1 · Primary',
+                    1 => 'Day 2 · Variation',
+                    2 => 'Day 3 · Density',
+                    _ => 'Day 4 · Overload',
+                  }),
+                  showCheckmark: false,
+                  selected: config.dayIndex == d,
+                  onSelected: (_) => generator.selectDayIndex(d),
+                ),
+              ],
+            ],
+          ),
         ),
         const SizedBox(height: 12),
         planAsync.when(
@@ -492,6 +519,18 @@ class TrainTab extends ConsumerWidget {
                               plan.exercises[i].exercise.primaryMuscleLabel,
                               style: textTheme.bodySmall,
                             ),
+                            if (plan.exercises[i].loadGuidance case final g?
+                                when g.contains('->') || g.contains('+'))
+                              Padding(
+                                padding: const EdgeInsets.only(top: 2),
+                                child: Text(
+                                  g,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colors.accent,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
                       ),
@@ -520,7 +559,7 @@ class TrainTab extends ConsumerWidget {
                     label: Text(
                       plan.recoveryMode
                           ? 'Start Recovery Session'
-                          : 'Start Offline Workout',
+                          : 'Start Workout',
                     ),
                   ),
                 ),
@@ -534,6 +573,11 @@ class TrainTab extends ConsumerWidget {
           const _MmaTutorialsSection(),
         ],
 
+        const SizedBox(height: 24),
+        _CustomWorkoutsSection(
+          onLaunchPlan: (plan) => _launchPlan(context, ref, plan),
+        ),
+
         // 07 // RECENT OFFLINE SESSIONS
         recentWorkouts.when(
           data: (workouts) {
@@ -544,7 +588,7 @@ class TrainTab extends ConsumerWidget {
                 const SizedBox(height: 28),
                 TechnicalCalloutLine(
                   index: '07',
-                  label: 'Recent Offline Logs',
+                  label: 'Recent Sessions',
                   trailing: '${workouts.length} Saved',
                 ),
                 const SizedBox(height: 12),
@@ -632,6 +676,15 @@ class _DisciplineCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
+  static String _photoUrlFor(TrainingDiscipline discipline) {
+    return switch (discipline) {
+      TrainingDiscipline.athletic => 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Usain_BoltLondon2012.jpg/960px-Usain_BoltLondon2012.jpg',
+      TrainingDiscipline.lean => 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Arnold_Schwarzenegger_being_filmed_for_Pumping_Iron.jpg/960px-Arnold_Schwarzenegger_being_filmed_for_Pumping_Iron.jpg',
+      TrainingDiscipline.calisthenics => 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/02025_0832_Street_workout_in_Bielsko-Bia%C5%82a.jpg/960px-02025_0832_Street_workout_in_Bielsko-Bia%C5%82a.jpg',
+      TrainingDiscipline.mma => 'https://upload.wikimedia.org/wikipedia/commons/8/80/Khabib_Nurmagomedov_2.png',
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
@@ -641,14 +694,15 @@ class _DisciplineCard extends StatelessWidget {
       key: Key('discipline_${discipline.label}'),
       borderRadius: BorderRadius.circular(16),
       onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 140),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: selected ? colors.accent : colors.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: selected ? colors.accent : colors.hairline),
+      child: KineticGradientHero(
+        imageUrl: _photoUrlFor(discipline),
+        selectedHighlight: selected,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: selected ? colors.accent : colors.hairline,
+          width: selected ? 1.8 : 1,
         ),
+        padding: const EdgeInsets.all(14),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -661,23 +715,33 @@ class _DisciplineCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: textTheme.titleSmall?.copyWith(
-                      color: selected ? colors.onAccent : colors.textPrimary,
+                      color: selected ? colors.accent : colors.textPrimary,
                       letterSpacing: 0.4,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
                 const SizedBox(width: 6),
-                Icon(
-                  switch (discipline) {
-                    TrainingDiscipline.athletic => Icons.flash_on_rounded,
-                    TrainingDiscipline.lean =>
-                      Icons.local_fire_department_rounded,
-                    TrainingDiscipline.calisthenics =>
-                      Icons.accessibility_new_rounded,
-                    TrainingDiscipline.mma => Icons.sports_mma_rounded,
-                  },
-                  size: 16,
-                  color: selected ? colors.onAccent : colors.accent,
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? colors.accent
+                        : colors.surface.withValues(alpha: 0.85),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Icon(
+                    switch (discipline) {
+                      TrainingDiscipline.athletic => Icons.flash_on_rounded,
+                      TrainingDiscipline.lean =>
+                        Icons.local_fire_department_rounded,
+                      TrainingDiscipline.calisthenics =>
+                        Icons.accessibility_new_rounded,
+                      TrainingDiscipline.mma => Icons.sports_mma_rounded,
+                    },
+                    size: 14,
+                    color: selected ? colors.onAccent : colors.accent,
+                  ),
                 ),
               ],
             ),
@@ -687,9 +751,7 @@ class _DisciplineCard extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: textTheme.bodySmall?.copyWith(
                 fontSize: 11,
-                color: selected
-                    ? colors.onAccent.withValues(alpha: 0.85)
-                    : colors.textSecondary,
+                color: colors.textSecondary,
               ),
             ),
           ],
@@ -737,18 +799,21 @@ class _MmaTutorialsSectionState extends ConsumerState<_MmaTutorialsSection> {
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           child: Row(
-            children: _categories.map((cat) {
-              final selected = _selectedCategory == cat;
-              final label = cat == 'Footwork & Defense' ? 'Defense' : cat;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(label),
-                  selected: selected,
-                  onSelected: (_) => setState(() => _selectedCategory = cat),
-                ),
-              );
-            }).toList(growable: false),
+            children: _categories
+                .map((cat) {
+                  final selected = _selectedCategory == cat;
+                  final label = cat == 'Footwork & Defense' ? 'Defense' : cat;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(label),
+                      selected: selected,
+                      onSelected: (_) =>
+                          setState(() => _selectedCategory = cat),
+                    ),
+                  );
+                })
+                .toList(growable: false),
           ),
         ),
         const SizedBox(height: 12),
@@ -772,50 +837,302 @@ class _MmaTutorialsSectionState extends ConsumerState<_MmaTutorialsSection> {
               );
             }
             return Column(
-              children: filtered.map((tut) {
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: EditorialCard(
-                    padding: EdgeInsets.zero,
-                    child: ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
-                      ),
-                      leading: Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: colors.accent.withValues(alpha: 0.14),
-                          borderRadius: BorderRadius.circular(10),
+              children: filtered
+                  .map((tut) {
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: EditorialCard(
+                        padding: EdgeInsets.zero,
+                        child: Material(
+                          type: MaterialType.transparency,
+                          child: ListTile(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 6,
+                            ),
+                            leading: Container(
+                              width: 64,
+                              height: 46,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: colors.accent.withValues(alpha: 0.35),
+                                ),
+                              ),
+                              child: MmaMotionCanvas(
+                                tutorialId: tut.id,
+                                progress: 0.50,
+                                compact: true,
+                              ),
+                            ),
+                            title: Text(
+                              tut.title,
+                              style: textTheme.titleSmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            subtitle: Text(
+                              '${tut.category} · ${tut.difficulty} · ${tut.recommendedDrill}',
+                              style: textTheme.bodySmall?.copyWith(
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            trailing: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.play_circle_filled_rounded,
+                                  color: colors.accent,
+                                ),
+                                Text(
+                                  'MOTION',
+                                  style: textTheme.labelSmall?.copyWith(
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w800,
+                                    color: colors.accent,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            onTap: () => showMmaTutorialSheet(context, tut),
+                          ),
                         ),
-                        child: Icon(
-                          Icons.sports_mma_rounded,
-                          color: colors.accent,
-                          size: 20,
-                        ),
                       ),
-                      title: Text(
-                        tut.title,
-                        style: textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      subtitle: Text(
-                        '${tut.category} · ${tut.difficulty} · ${tut.recommendedDrill}',
+                    );
+                  })
+                  .toList(growable: false),
+            );
+          },
+        ),
+      ],
+    );
+  }
+}
+
+class _CustomWorkoutsSection extends ConsumerWidget {
+  const _CustomWorkoutsSection({required this.onLaunchPlan});
+
+  final Future<void> Function(GeneratedWorkoutPlan plan) onLaunchPlan;
+
+  Future<void> _openBuilder(
+    BuildContext context, {
+    CustomWorkoutRoutine? existing,
+  }) async {
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => CustomWorkoutBuilderScreen(existingRoutine: existing),
+      ),
+    );
+  }
+
+  Future<void> _confirmDelete(
+    BuildContext context,
+    WidgetRef ref,
+    CustomWorkoutRoutine routine,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final colors = dialogContext.appColors;
+        return AlertDialog(
+          title: const Text('Delete Custom Routine?'),
+          content: Text(
+            'Remove "${routine.title}" from your saved routines? This will not delete past logged workouts.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: colors.danger,
+                foregroundColor: const Color(0xFFFFFFFF),
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed == true) {
+      await ref.read(customWorkoutControllerProvider).deleteRoutine(routine.id);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+    final routinesAsync = ref.watch(customWorkoutsProvider);
+    final config = ref.watch(workoutGeneratorProvider);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('MY CUSTOM ROUTINES', style: textTheme.labelSmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    'Build, edit & launch your own split',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            FilledButton.icon(
+              key: const Key('create_custom_workout_button'),
+              onPressed: () => _openBuilder(context),
+              icon: const Icon(Icons.add_rounded, size: 18),
+              label: const Text('New Routine'),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        routinesAsync.when(
+          loading: () => const EditorialCard(
+            padding: EdgeInsets.all(14),
+            child: LinearProgressIndicator(),
+          ),
+          error: (e, _) =>
+              EditorialCard(child: Text('Unable to load custom routines: $e')),
+          data: (routines) {
+            if (routines.isEmpty) {
+              return EditorialCard(
+                key: const Key('custom_workouts_empty_card'),
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    Icon(Icons.tune_rounded, size: 18, color: colors.accent),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'No saved custom routines yet. Tap "New Routine" to pick exercises, sets, reps, or round timers.',
                         style: textTheme.bodySmall?.copyWith(
                           color: colors.textSecondary,
                         ),
                       ),
-                      trailing: Icon(
-                        Icons.play_circle_outline_rounded,
-                        color: colors.accent,
-                      ),
-                      onTap: () => showMmaTutorialSheet(context, tut),
+                    ),
+                  ],
+                ),
+              );
+            }
+
+            return Column(
+              children: [
+                for (var i = 0; i < routines.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 10),
+                  EditorialCard(
+                    key: Key('custom_routine_card_${routines[i].id}'),
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  SignalTag(
+                                    label: routines[i].discipline.label,
+                                  ),
+                                  SignalTag(
+                                    label:
+                                        '${routines[i].slots.length} ${routines[i].slots.length == 1 ? 'Exercise' : 'Exercises'} · ${routines[i].totalSets} Sets',
+                                    muted: true,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              key: Key('edit_custom_routine_${routines[i].id}'),
+                              tooltip: 'Edit Routine',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () =>
+                                  _openBuilder(context, existing: routines[i]),
+                              icon: Icon(
+                                Icons.edit_outlined,
+                                size: 18,
+                                color: colors.textSecondary,
+                              ),
+                            ),
+                            IconButton(
+                              key: Key(
+                                'delete_custom_routine_${routines[i].id}',
+                              ),
+                              tooltip: 'Delete Routine',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () =>
+                                  _confirmDelete(context, ref, routines[i]),
+                              icon: Icon(
+                                Icons.delete_outline_rounded,
+                                size: 18,
+                                color: colors.danger,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Text(routines[i].title, style: textTheme.titleMedium),
+                        if (routines[i].slots.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            routines[i].slots
+                                .map((s) => s.exercise.name)
+                                .join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton.icon(
+                            key: Key('launch_custom_routine_${routines[i].id}'),
+                            onPressed: routines[i].slots.isEmpty
+                                ? null
+                                : () {
+                                    final plan = routines[i].toWorkoutPlan(
+                                      readiness: config.readiness,
+                                      availableEquipment:
+                                          config.selectedEquipment,
+                                      activeInjuries: config.injuryFlags,
+                                    );
+                                    onLaunchPlan(plan);
+                                  },
+                            icon: Icon(
+                              Icons.play_arrow_rounded,
+                              size: 18,
+                              color: colors.accent,
+                            ),
+                            label: Text(
+                              'Launch Routine (~${routines[i].estimatedMinutes}m)',
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                );
-              }).toList(growable: false),
+                ],
+              ],
             );
           },
         ),

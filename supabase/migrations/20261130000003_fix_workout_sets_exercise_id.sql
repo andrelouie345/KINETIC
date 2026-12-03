@@ -23,31 +23,27 @@ WHERE slug IS NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_exercises_slug ON public.exercises (slug)
   WHERE slug IS NOT NULL;
 
--- 2. Drop the FK constraint + change exercise_id to TEXT on workout_sets.
---    We do this via a new column swap because Postgres can't directly ALTER
---    a column involved in a FK to a different type.
-
--- 2a. Add temporary text column.
-ALTER TABLE public.workout_sets
-  ADD COLUMN IF NOT EXISTS exercise_slug TEXT;
-
--- 2b. Backfill exercise_slug from exercises.slug where UUID matched.
-UPDATE public.workout_sets ws
-SET exercise_slug = e.slug
-FROM public.exercises e
-WHERE ws.exercise_id::text = e.id::text
-  AND e.slug IS NOT NULL;
-
--- 2c. Drop old FK column.
-ALTER TABLE public.workout_sets DROP COLUMN IF EXISTS exercise_id;
-
--- 2d. Rename exercise_slug → exercise_id.
-ALTER TABLE public.workout_sets RENAME COLUMN exercise_slug TO exercise_id;
-
--- 2e. Add NOT NULL (allow existing NULLs only during migration window, then
---     tighten with a default for safety).
-ALTER TABLE public.workout_sets
-  ALTER COLUMN exercise_id SET DEFAULT 'ex-unknown';
+-- 2. Drop the FK constraint + change exercise_id to TEXT on workout_sets
+--    safely inside an idempotent DO block.
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'workout_sets'
+      AND column_name = 'exercise_id'
+      AND data_type = 'uuid'
+  ) THEN
+    ALTER TABLE public.workout_sets ADD COLUMN IF NOT EXISTS exercise_slug TEXT DEFAULT 'ex-unknown';
+    UPDATE public.workout_sets ws
+    SET exercise_slug = COALESCE(e.slug, 'ex-unknown')
+    FROM public.exercises e
+    WHERE ws.exercise_id::text = e.id::text;
+    ALTER TABLE public.workout_sets DROP COLUMN exercise_id;
+    ALTER TABLE public.workout_sets RENAME COLUMN exercise_slug TO exercise_id;
+  END IF;
+END;
+$$;
 
 -- 3. Recreate the index we lost when dropping the column.
 DROP INDEX IF EXISTS idx_workout_sets_user_exercise;

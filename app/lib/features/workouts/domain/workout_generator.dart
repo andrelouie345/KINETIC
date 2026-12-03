@@ -6,6 +6,42 @@ import 'workout_models.dart';
 /// Pure, deterministic workout generation, 1-tap muscle-group swapping, and
 /// progressive overload / PR calculation engine.
 abstract final class WorkoutEngine {
+  /// Returns `true` when [ex] belongs to [group] (case-insensitive check across
+  /// category and plain-English primary muscle labels).
+  static bool matchesSingleGroup(ExerciseItem ex, MuscleGroupFilter group) {
+    final cat = ex.category.toLowerCase();
+    final primary = ex.primaryMuscleLabel.toLowerCase();
+    return switch (group) {
+      MuscleGroupFilter.fullBody => true,
+      MuscleGroupFilter.chest => cat == 'chest' || primary == 'chest',
+      MuscleGroupFilter.back =>
+        cat == 'back' ||
+            primary == 'back' ||
+            primary == 'lower back' ||
+            primary == 'traps',
+      MuscleGroupFilter.shoulders =>
+        cat == 'shoulders' || primary == 'shoulders' || primary == 'rear delts',
+      MuscleGroupFilter.arms =>
+        cat == 'arms' ||
+            primary == 'biceps' ||
+            primary == 'triceps' ||
+            primary == 'forearms',
+      MuscleGroupFilter.triceps => primary == 'triceps',
+      MuscleGroupFilter.legs =>
+        cat == 'legs' ||
+            primary == 'quads' ||
+            primary == 'hamstrings' ||
+            primary == 'glutes' ||
+            primary == 'calves' ||
+            primary == 'legs',
+      MuscleGroupFilter.core =>
+        cat == 'abs' ||
+            primary == 'abs' ||
+            primary == 'obliques' ||
+            primary == 'core',
+    };
+  }
+
   /// Generates a goal-based workout tailored to discipline, equipment, time
   /// limit, injury flags, and the 5-second Pre-Workout Readiness Check.
   ///
@@ -22,6 +58,8 @@ abstract final class WorkoutEngine {
     bool bodyweightOnly = false,
     Set<MuscleGroupFilter> selectedMuscleGroups = const {},
     int? defaultRestSecondsOverride,
+    int dayIndex = 0,
+    Map<String, ExercisePreviousBest> previousBests = const {},
   }) {
     final normalizedEquip = {
       'bodyweight',
@@ -40,57 +78,7 @@ abstract final class WorkoutEngine {
           selectedMuscleGroups.contains(MuscleGroupFilter.fullBody)) {
         return true;
       }
-      final cat = ex.category.toLowerCase();
-      final primary = ex.primaryMuscleLabel.toLowerCase();
-      for (final group in selectedMuscleGroups) {
-        switch (group) {
-          case MuscleGroupFilter.fullBody:
-            return true;
-          case MuscleGroupFilter.chest:
-            if (cat == 'chest' || primary == 'chest') return true;
-          case MuscleGroupFilter.back:
-            if (cat == 'back' ||
-                primary == 'back' ||
-                primary == 'lower back' ||
-                primary == 'traps') {
-              return true;
-            }
-          case MuscleGroupFilter.shoulders:
-            if (cat == 'shoulders' ||
-                primary == 'shoulders' ||
-                primary == 'rear delts') {
-              return true;
-            }
-          case MuscleGroupFilter.arms:
-            if (cat == 'arms' ||
-                primary == 'biceps' ||
-                primary == 'triceps' ||
-                primary == 'forearms') {
-              return true;
-            }
-          case MuscleGroupFilter.triceps:
-            if (primary == 'triceps') {
-              return true;
-            }
-          case MuscleGroupFilter.legs:
-            if (cat == 'legs' ||
-                primary == 'quads' ||
-                primary == 'hamstrings' ||
-                primary == 'glutes' ||
-                primary == 'calves' ||
-                primary == 'legs') {
-              return true;
-            }
-          case MuscleGroupFilter.core:
-            if (cat == 'abs' ||
-                primary == 'abs' ||
-                primary == 'obliques' ||
-                primary == 'core') {
-              return true;
-            }
-        }
-      }
-      return false;
+      return selectedMuscleGroups.any((g) => matchesSingleGroup(ex, g));
     }
 
     // 1. Filter strictly by injury safety, bodyweight-only mode, muscle groups,
@@ -149,7 +137,15 @@ abstract final class WorkoutEngine {
       });
     }
 
-    final orderedCandidates = [...disciplineMatches, ...secondaryPool];
+    final rawOrderedCandidates = [...disciplineMatches, ...secondaryPool];
+
+    // Rotate exercises within each movement category when dayIndex > 0 so
+    // consecutive training days feature genuine movement variation.
+    final normalizedDay = dayIndex < 0 ? 0 : dayIndex % 4;
+    final orderedCandidates = _rotateCandidatesByCategory(
+      rawOrderedCandidates,
+      normalizedDay,
+    );
 
     // 3. Determine target exercise count based on time limit & Recovery Mode.
     final recoveryActive = readiness.recoveryModeAccepted;
@@ -178,19 +174,19 @@ abstract final class WorkoutEngine {
         for (final group in activeGroups) {
           if (selected.length >= targetExerciseCount) break;
           final match = orderedCandidates.cast<ExerciseItem?>().firstWhere(
-                (ex) =>
-                    ex != null &&
-                    !selected.any((s) => s.id == ex.id) &&
-                    (ex.category.toLowerCase() == group.label.toLowerCase() ||
-                        ex.primaryMuscles.any(
-                          (m) => m.toLowerCase() == group.label.toLowerCase(),
-                        ) ||
-                        (group == MuscleGroupFilter.arms &&
-                            ex.category.toLowerCase() == 'arms') ||
-                        (group == MuscleGroupFilter.core &&
-                            ex.category.toLowerCase() == 'abs')),
-                orElse: () => null,
-              );
+            (ex) =>
+                ex != null &&
+                !selected.any((s) => s.id == ex.id) &&
+                (ex.category.toLowerCase() == group.label.toLowerCase() ||
+                    ex.primaryMuscles.any(
+                      (m) => m.toLowerCase() == group.label.toLowerCase(),
+                    ) ||
+                    (group == MuscleGroupFilter.arms &&
+                        ex.category.toLowerCase() == 'arms') ||
+                    (group == MuscleGroupFilter.core &&
+                        ex.category.toLowerCase() == 'abs')),
+            orElse: () => null,
+          );
           if (match != null) {
             selected.add(match);
             madeProgress = true;
@@ -215,17 +211,36 @@ abstract final class WorkoutEngine {
       }
     }
 
-    // 4. Scale sets, reps, and rest for discipline + Recovery Mode.
+    // 4. Scale sets, reps, rest, and progressive targets for discipline, day wave, & Recovery Mode.
+    final daySetDelta = (!recoveryActive && normalizedDay == 3) ? 1 : 0;
+    final dayRepDelta = recoveryActive
+        ? 0
+        : switch (normalizedDay) {
+            1 => 2,
+            2 => 1,
+            3 => -1,
+            _ => 0,
+          };
+    final dayRestDelta = recoveryActive || defaultRestSecondsOverride != null
+        ? 0
+        : switch (normalizedDay) {
+            2 => -10,
+            3 => 15,
+            _ => 0,
+          };
+
     final baseSets = timeLimitMinutes <= 20
         ? math.max(2, discipline.defaultSets - 1)
         : discipline.defaultSets;
     final setsPerExercise = recoveryActive
         ? math.max(2, (baseSets * 0.65).round())
-        : baseSets;
+        : baseSets + daySetDelta;
     final baseRest =
         defaultRestSecondsOverride ?? discipline.defaultRestSeconds;
-    final restSeconds = recoveryActive ? baseRest + 25 : baseRest;
-    final loadGuidance = recoveryActive
+    final restSeconds = recoveryActive
+        ? baseRest + 25
+        : math.max(30, baseRest + dayRestDelta);
+    final baseLoadGuidance = recoveryActive
         ? 'Recovery Mode · 70–75% load · RPE 6.5'
         : switch (discipline) {
             TrainingDiscipline.athletic => 'Explosive intent · RPE 8',
@@ -236,22 +251,51 @@ abstract final class WorkoutEngine {
 
     final planned = selected.map((exercise) {
       final isTimed = exercise.trackingType == ExerciseTrackingType.timedRounds;
-      final reps = isTimed
+      final baseReps = isTimed
           ? exercise.defaultRoundSeconds
           : exercise.category == 'Abs'
-          ? math.max(10, discipline.defaultReps)
-          : discipline.defaultReps;
+          ? math.max(10, discipline.defaultReps + dayRepDelta)
+          : math.max(5, discipline.defaultReps + dayRepDelta);
+
+      final prev = previousBests[exercise.id];
+      var targetReps = baseReps;
+      var guidance = baseLoadGuidance;
+
+      if (!recoveryActive && prev != null && prev.hasHistory) {
+        if (isTimed) {
+          guidance = 'Prev session logged · Sustain peak round pace';
+        } else if (prev.headlineWeightKg > 0) {
+          if (prev.headlineReps >= baseReps) {
+            final nextKg = prev.headlineWeightKg + 2.5;
+            guidance =
+                'Prev ${_fmtNum(prev.headlineWeightKg)}kg×${prev.headlineReps} '
+                '-> Target ${_fmtNum(nextKg)}kg (+2.5 kg)';
+          } else {
+            targetReps = math.max(baseReps, prev.headlineReps + 1);
+            guidance =
+                'Prev ${_fmtNum(prev.headlineWeightKg)}kg×${prev.headlineReps} '
+                '-> Target ${_fmtNum(prev.headlineWeightKg)}kg×$targetReps (+1 rep)';
+          }
+        } else if (prev.headlineReps > 0) {
+          targetReps = math.max(baseReps, prev.headlineReps + 1);
+          guidance =
+              'Prev ${prev.headlineReps} reps -> Target $targetReps reps (+1 rep)';
+        }
+      }
+
       return PlannedExercise(
         exercise: exercise,
         targetSets: setsPerExercise,
-        targetReps: reps,
+        targetReps: targetReps,
         restSeconds: restSeconds,
-        loadGuidance: loadGuidance,
+        loadGuidance: guidance,
       );
     }).toList();
 
     final title = recoveryActive
         ? '${discipline.label} Recovery Protocol'
+        : normalizedDay > 0
+        ? '${discipline.label} Day ${normalizedDay + 1} Variation'
         : includeAdvanced
         ? '${discipline.label} Pro Session'
         : '${discipline.label} Foundation Session';
@@ -431,5 +475,36 @@ abstract final class WorkoutEngine {
     return value == value.roundToDouble()
         ? value.toStringAsFixed(0)
         : value.toStringAsFixed(1);
+  }
+
+  static List<ExerciseItem> _rotateCandidatesByCategory(
+    List<ExerciseItem> candidates,
+    int rotation,
+  ) {
+    if (rotation == 0 || candidates.length <= 1) return candidates;
+    final byCategory = <String, List<ExerciseItem>>{};
+    for (final ex in candidates) {
+      byCategory.putIfAbsent(ex.category, () => []).add(ex);
+    }
+    final rotated = <ExerciseItem>[];
+    final maxLen = byCategory.values.fold<int>(
+      0,
+      (best, list) => math.max(best, list.length),
+    );
+    final rotatedByCat = <String, List<ExerciseItem>>{
+      for (final entry in byCategory.entries)
+        entry.key: [
+          for (var i = 0; i < entry.value.length; i++)
+            entry.value[(i + rotation) % entry.value.length],
+        ],
+    };
+    for (var idx = 0; idx < maxLen; idx++) {
+      for (final list in rotatedByCat.values) {
+        if (idx < list.length) {
+          rotated.add(list[idx]);
+        }
+      }
+    }
+    return rotated;
   }
 }

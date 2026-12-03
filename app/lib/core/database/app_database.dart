@@ -20,6 +20,8 @@ part 'app_database.g.dart';
     LocalUserSkillProgress,
     LocalWorkouts,
     LocalWorkoutSets,
+    LocalCustomWorkouts,
+    LocalCustomWorkoutExercises,
     LocalSavedMeals,
     LocalMealLogs,
     LocalPreferences,
@@ -29,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -86,6 +88,14 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 6) {
         await m.createTable(cachedMmaTutorials);
+      }
+      if (from < 7) {
+        await m.addColumn(cachedProfiles, cachedProfiles.age);
+        await m.addColumn(cachedProfiles, cachedProfiles.sex);
+        await m.addColumn(cachedProfiles, cachedProfiles.activityLevel);
+        await m.addColumn(cachedProfiles, cachedProfiles.goalMode);
+        await m.createTable(localCustomWorkouts);
+        await m.createTable(localCustomWorkoutExercises);
       }
     },
   );
@@ -144,28 +154,21 @@ class AppDatabase extends _$AppDatabase {
       }
     }
 
-    final programCount = await countCachedAthletePrograms();
-    if (programCount == 0) {
-      await batch((b) {
-        b.insertAllOnConflictUpdate(
-          cachedAthletePrograms,
-          LocalSeedData.athletePrograms(),
-        );
-      });
-    } else {
-      final missingPhotos =
-          await (select(cachedAthletePrograms)
-                ..where((t) => t.imageUrl.isNull())
-                ..limit(1))
-              .get();
-      if (missingPhotos.isNotEmpty) {
-        await batch((b) {
-          b.insertAllOnConflictUpdate(
-            cachedAthletePrograms,
-            LocalSeedData.athletePrograms(),
-          );
+    final seededPrograms = LocalSeedData.athletePrograms();
+    final existingPrograms = await select(cachedAthletePrograms).get();
+    final existingBySlug = {for (final p in existingPrograms) p.slug: p};
+    final needsProgramRefresh =
+        existingPrograms.length < seededPrograms.length ||
+        seededPrograms.any((s) {
+          final existing = existingBySlug[s.slug.value];
+          return existing == null ||
+              existing.imageUrl != s.imageUrl.value ||
+              existing.scheduleTemplateJson != s.scheduleTemplateJson.value;
         });
-      }
+    if (needsProgramRefresh) {
+      await batch((b) {
+        b.insertAllOnConflictUpdate(cachedAthletePrograms, seededPrograms);
+      });
     }
 
     final skillCount = await countCachedSkillNodes();
@@ -178,7 +181,9 @@ class AppDatabase extends _$AppDatabase {
       });
     }
 
-    final mmaTutorialCount = await (select(cachedMmaTutorials).get()).then((r) => r.length);
+    final mmaTutorialCount = await (select(
+      cachedMmaTutorials,
+    ).get()).then((r) => r.length);
     if (mmaTutorialCount == 0) {
       await batch((b) {
         b.insertAllOnConflictUpdate(
@@ -189,8 +194,16 @@ class AppDatabase extends _$AppDatabase {
     }
   }
 
-  Stream<List<CachedMmaTutorial>> watchAllMmaTutorials() =>
-      (select(cachedMmaTutorials)..orderBy([(t) => OrderingTerm.asc(t.id)])).watch();
+  Stream<List<CachedMmaTutorial>> watchAllMmaTutorials() => (select(
+    cachedMmaTutorials,
+  )..orderBy([(t) => OrderingTerm.asc(t.id)])).watch();
+
+  Future<List<CachedMmaTutorial>> getAllMmaTutorials() async {
+    await seedOfflineCatalogIfEmpty();
+    return (select(
+      cachedMmaTutorials,
+    )..orderBy([(t) => OrderingTerm.asc(t.id)])).get();
+  }
 
   Future<String?> getPreference(String key) async {
     final row = await (select(
@@ -556,6 +569,28 @@ class AppDatabase extends _$AppDatabase {
             ),
           );
 
+      migratedCount +=
+          await (update(
+            localCustomWorkouts,
+          )..where((t) => t.userId.equals(guestUserId))).write(
+            LocalCustomWorkoutsCompanion(
+              userId: Value(newUserId),
+              syncStatus: const Value('pending'),
+              updatedAt: Value(now),
+            ),
+          );
+
+      migratedCount +=
+          await (update(
+            localCustomWorkoutExercises,
+          )..where((t) => t.userId.equals(guestUserId))).write(
+            LocalCustomWorkoutExercisesCompanion(
+              userId: Value(newUserId),
+              syncStatus: const Value('pending'),
+              updatedAt: Value(now),
+            ),
+          );
+
       final guestProfile = await getCachedProfile(guestUserId);
       if (guestProfile != null) {
         await into(cachedProfiles).insertOnConflictUpdate(
@@ -576,6 +611,8 @@ class AppDatabase extends _$AppDatabase {
   /// Purges all personal user data locally (retaining global wger/athlete/skill catalogs).
   Future<void> deleteAllUserData() async {
     await transaction(() async {
+      await delete(localCustomWorkoutExercises).go();
+      await delete(localCustomWorkouts).go();
       await delete(localWorkoutSets).go();
       await delete(localWorkouts).go();
       await delete(localMealLogs).go();
@@ -584,6 +621,101 @@ class AppDatabase extends _$AppDatabase {
       await delete(cachedProfiles).go();
       await delete(localPreferences).go();
     });
+  }
+
+  // ---- Final Phase Part A: Custom Workout Builder Queries ----
+
+  Stream<List<LocalCustomWorkout>> watchAllCustomWorkouts() {
+    return (select(
+      localCustomWorkouts,
+    )..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])).watch();
+  }
+
+  Future<List<LocalCustomWorkout>> getAllCustomWorkouts() {
+    return (select(
+      localCustomWorkouts,
+    )..orderBy([(t) => OrderingTerm.desc(t.updatedAt)])).get();
+  }
+
+  Stream<List<LocalCustomWorkoutExercise>> watchAllCustomWorkoutExercises() {
+    return (select(
+      localCustomWorkoutExercises,
+    )..orderBy([(t) => OrderingTerm.asc(t.sortOrder)])).watch();
+  }
+
+  Future<List<LocalCustomWorkoutExercise>> getAllCustomWorkoutExercises() {
+    return (select(
+      localCustomWorkoutExercises,
+    )..orderBy([(t) => OrderingTerm.asc(t.sortOrder)])).get();
+  }
+
+  Future<List<LocalCustomWorkoutExercise>> getExercisesForCustomWorkout(
+    String customWorkoutId,
+  ) {
+    return (select(localCustomWorkoutExercises)
+          ..where((t) => t.customWorkoutId.equals(customWorkoutId))
+          ..orderBy([(t) => OrderingTerm.asc(t.sortOrder)]))
+        .get();
+  }
+
+  Future<void> saveCustomWorkoutRoutine({
+    required LocalCustomWorkoutsCompanion routine,
+    required List<LocalCustomWorkoutExercisesCompanion> items,
+  }) async {
+    final routineId = routine.id.value;
+    await transaction(() async {
+      await into(localCustomWorkouts).insertOnConflictUpdate(routine);
+      await (delete(
+        localCustomWorkoutExercises,
+      )..where((t) => t.customWorkoutId.equals(routineId))).go();
+      for (final item in items) {
+        await into(localCustomWorkoutExercises).insertOnConflictUpdate(item);
+      }
+    });
+  }
+
+  Future<void> upsertCustomWorkout(LocalCustomWorkoutsCompanion entry) async {
+    await into(localCustomWorkouts).insertOnConflictUpdate(entry);
+  }
+
+  Future<void> upsertCustomWorkoutExercise(
+    LocalCustomWorkoutExercisesCompanion entry,
+  ) async {
+    await into(localCustomWorkoutExercises).insertOnConflictUpdate(entry);
+  }
+
+  Future<void> deleteCustomWorkoutRoutine(String customWorkoutId) async {
+    await transaction(() async {
+      await (delete(
+        localCustomWorkoutExercises,
+      )..where((t) => t.customWorkoutId.equals(customWorkoutId))).go();
+      await (delete(
+        localCustomWorkouts,
+      )..where((t) => t.id.equals(customWorkoutId))).go();
+    });
+  }
+
+  Future<List<LocalCustomWorkout>> getPendingSyncCustomWorkouts() => (select(
+    localCustomWorkouts,
+  )..where((t) => t.syncStatus.isNotValue('synced'))).get();
+
+  Future<List<LocalCustomWorkoutExercise>>
+  getPendingSyncCustomWorkoutExercises() => (select(
+    localCustomWorkoutExercises,
+  )..where((t) => t.syncStatus.isNotValue('synced'))).get();
+
+  Future<void> markCustomWorkoutSynced(String id) async {
+    await (update(localCustomWorkouts)..where((t) => t.id.equals(id))).write(
+      const LocalCustomWorkoutsCompanion(syncStatus: Value('synced')),
+    );
+  }
+
+  Future<void> markCustomWorkoutExerciseSynced(String id) async {
+    await (update(
+      localCustomWorkoutExercises,
+    )..where((t) => t.id.equals(id))).write(
+      const LocalCustomWorkoutExercisesCompanion(syncStatus: Value('synced')),
+    );
   }
 
   // ---- Phase 5: Skill Progression Tree Queries ----
@@ -658,12 +790,24 @@ class AppDatabase extends _$AppDatabase {
       cachedProfiles.id,
       cachedProfiles.syncStatus,
     );
+    final customWorkoutsCount = await _countPending(
+      localCustomWorkouts,
+      localCustomWorkouts.id,
+      localCustomWorkouts.syncStatus,
+    );
+    final customExercisesCount = await _countPending(
+      localCustomWorkoutExercises,
+      localCustomWorkoutExercises.id,
+      localCustomWorkoutExercises.syncStatus,
+    );
     return workoutsCount +
         setsCount +
         mealsCount +
         savedMealsCount +
         skillProgressCount +
-        profileCount;
+        profileCount +
+        customWorkoutsCount +
+        customExercisesCount;
   }
 
   Future<int> _countPending<T extends Table, D>(

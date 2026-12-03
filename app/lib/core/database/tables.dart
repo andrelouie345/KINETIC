@@ -8,6 +8,11 @@ class CachedProfiles extends Table {
   TextColumn get unitSystem => text().withDefault(const Constant('metric'))();
   RealColumn get heightCm => real().nullable()();
   RealColumn get weightKg => real().nullable()();
+  IntColumn get age => integer().withDefault(const Constant(26))();
+  TextColumn get sex => text().withDefault(const Constant('male'))();
+  TextColumn get activityLevel =>
+      text().withDefault(const Constant('moderate'))();
+  TextColumn get goalMode => text().withDefault(const Constant('maintain'))();
   TextColumn get primaryGoal =>
       text().withDefault(const Constant('athletic_performance'))();
   TextColumn get secondaryGoalsJson =>
@@ -257,7 +262,6 @@ class LocalUserSkillProgress extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
-
 /// Offline-first local mirror of `public.mma_tutorials`.
 class CachedMmaTutorials extends Table {
   TextColumn get id => text()();
@@ -272,6 +276,38 @@ class CachedMmaTutorials extends Table {
   TextColumn get recommendedDrill =>
       text().withDefault(const Constant('3 × 3:00 Shadowboxing'))();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Offline-first local mirror of `public.custom_workouts`.
+class LocalCustomWorkouts extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text()();
+  TextColumn get title => text()();
+  TextColumn get discipline => text().withDefault(const Constant('Athletic'))();
+  TextColumn get notes => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get syncStatus => text().withDefault(const Constant('pending'))();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+/// Offline-first local mirror of `public.custom_workout_exercises`.
+class LocalCustomWorkoutExercises extends Table {
+  TextColumn get id => text()();
+  TextColumn get customWorkoutId => text()();
+  TextColumn get userId => text()();
+  TextColumn get exerciseId => text()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  IntColumn get targetSets => integer().withDefault(const Constant(3))();
+  IntColumn get targetReps => integer().withDefault(const Constant(10))();
+  IntColumn get roundSeconds => integer().withDefault(const Constant(180))();
+  IntColumn get restSeconds => integer().withDefault(const Constant(90))();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+  TextColumn get syncStatus => text().withDefault(const Constant('pending'))();
 
   @override
   Set<Column<Object>> get primaryKey => {id};

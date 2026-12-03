@@ -177,7 +177,8 @@ class ActiveWorkoutNotifier extends Notifier<ActiveWorkoutState?> {
 
       final isTimed =
           planned.exercise.trackingType == ExerciseTrackingType.timedRounds;
-      final defaultDuration = planned.exercise.defaultRoundSeconds;
+      final defaultDuration =
+          planned.roundSeconds ?? planned.exercise.defaultRoundSeconds;
       final sets = List<ActiveSetLog>.generate(planned.targetSets, (index) {
         return ActiveSetLog(
           id: IdGenerator.uuidV4(),
@@ -842,6 +843,8 @@ class ActiveWorkoutNotifier extends Notifier<ActiveWorkoutState?> {
     ref.invalidate(completedWorkoutHistoryProvider);
     ref.invalidate(todayWorkoutsProvider);
     ref.invalidate(forgivingStreakProvider);
+    ref.invalidate(exercisePreviousBestsProvider);
+    ref.read(workoutGeneratorProvider.notifier).advanceDay();
     return summary;
   }
 

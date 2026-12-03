@@ -3,15 +3,11 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/widgets/editorial_primitives.dart';
+import '../../../../core/widgets/kinetic_gradient_hero.dart';
 import '../../domain/athlete_models.dart';
 
 /// Standard ITU-R BT.709 high-contrast grayscale matrix for B&W athlete imagery.
-const List<double> kEditorialGrayscaleMatrix = <double>[
-  0.2126, 0.7152, 0.0722, 0, -12, //
-  0.2126, 0.7152, 0.0722, 0, -12, //
-  0.2126, 0.7152, 0.0722, 0, -12, //
-  0, 0, 0, 1, 0, //
-];
+const List<double> kEditorialGrayscaleMatrix = kKineticGrayscaleMatrix;
 
 /// Grayscale-filtered B&W Kinetic Editorial card with solid Signal Green
 /// discipline tags, live Reality Scaler metrics, and optional fueling preview.
@@ -52,82 +48,74 @@ class AthleteEditorialCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // High-contrast grayscale-filtered B&W visual band + Signal Green tag overlay
-            SizedBox(
-              height: 152,
-              width: double.infinity,
-              child: Stack(
-                fit: StackFit.expand,
+            // High-contrast grayscale-filtered B&W sports-action visual band
+            KineticGradientHero(
+              height: 198,
+              imageUrl: athlete.imageUrl ?? athlete.heroImageUrl,
+              fallbackLayer: _EditorialArtLayer(athlete: athlete),
+              grayscaleKey: Key('grayscale_hero_${athlete.slug}'),
+              bottomColor: colors.surface,
+              photoAlignment: const Alignment(0, -0.22),
+              padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  ColorFiltered(
-                    key: Key('grayscale_hero_${athlete.slug}'),
-                    colorFilter: const ColorFilter.matrix(
-                      kEditorialGrayscaleMatrix,
-                    ),
-                    child: AthletePhotoBackdrop(athlete: athlete),
-                  ),
-                  // Dark editorial scrim for legible monochrome typography
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0x22000000), Color(0xCC0A0A0A)],
-                      ),
-                    ),
-                  ),
-                  // Signal Green discipline tag sits OUTSIDE grayscale filter so accent pops
-                  Positioned(
-                    top: 14,
-                    left: 14,
-                    child: SignalTag(label: athlete.discipline.label),
-                  ),
-                  Positioned(
-                    top: 14,
-                    right: 14,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xCC0A0A0A),
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(color: const Color(0x55FFFFFF)),
-                      ),
-                      child: Text(
-                        athlete.sport.toUpperCase(),
-                        style: textTheme.labelSmall?.copyWith(
-                          color: const Color(0xFFFFFFFF),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    left: 16,
-                    right: 16,
-                    bottom: 14,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          athlete.athleteName.toUpperCase(),
-                          style: textTheme.headlineMedium?.copyWith(
-                            color: const Color(0xFFFFFFFF),
-                            letterSpacing: -0.6,
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      SignalTag(label: athlete.discipline.label),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xCC0A0A0A),
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.22),
+                            ),
+                          ),
+                          child: Text(
+                            '${athlete.sport.toUpperCase()} · ${athlete.durationWeeks}W',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                            ),
                           ),
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          athlete.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: textTheme.bodySmall?.copyWith(
-                            color: const Color(0xFFD0D4D0),
-                          ),
+                      ),
+                    ],
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        athlete.athleteName.toUpperCase(),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.headlineMedium?.copyWith(
+                          color: colors.textPrimary,
+                          fontWeight: FontWeight.w900,
+                          letterSpacing: -0.6,
                         ),
-                      ],
-                    ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        athlete.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -135,10 +123,51 @@ class AthleteEditorialCard extends StatelessWidget {
 
             // Technical telemetry footer driven by Reality Scaler
             Padding(
-              padding: const EdgeInsets.all(16),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Text(
+                    athlete.summary,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.textSecondary,
+                      height: 1.35,
+                    ),
+                  ),
+                  if (athlete.focusTags.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: athlete.focusTags
+                          .take(3)
+                          .map(
+                            (tag) => Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: colors.muted,
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(color: colors.hairline),
+                              ),
+                              child: Text(
+                                tag.toUpperCase(),
+                                style: textTheme.labelSmall?.copyWith(
+                                  fontSize: 10,
+                                  letterSpacing: 0.5,
+                                  color: colors.textSecondary,
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(growable: false),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       _MetricCell(
@@ -191,6 +220,38 @@ class AthleteEditorialCard extends StatelessWidget {
                       ],
                     ),
                   ],
+                  const Padding(
+                    padding: EdgeInsets.only(top: 12, bottom: 8),
+                    child: Divider(height: 1),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '${athlete.daysPerWeek} DAYS / WK · ${athlete.days.length} WORKOUTS',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        'OPEN BLUEPRINT',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.accent,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.arrow_forward_rounded,
+                        size: 14,
+                        color: colors.accent,
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ),

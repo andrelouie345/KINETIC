@@ -59,8 +59,8 @@ Deno.test("analyze-meal-photo handles blurry or low-confidence photos gracefully
   );
   assert(Boolean(blurry.warning), "Expected user-facing warning message");
   assert(
-    blurry.ingredients.length >= 1,
-    "Should provide editable starter ingredients for Quick-Tweak fallback",
+    blurry.ingredients.length === 0,
+    "Should not return hardcoded mock ingredients when photo is blurry",
   );
 });
 

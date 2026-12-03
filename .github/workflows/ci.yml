@@ -27,7 +27,7 @@ jobs:
         run: flutter pub get
 
       - name: Run Drift code generation
-        run: dart run build_runner build
+        run: dart run build_runner build --delete-conflicting-outputs
 
       - name: Verify formatting
         run: dart format --output=none --set-exit-if-changed lib test
@@ -39,7 +39,7 @@ jobs:
         run: flutter test
 
   supabase:
-    name: Supabase Migrations & Edge Functions Check
+    name: Supabase Security Audit, Migrations & Edge Functions
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -50,6 +50,37 @@ jobs:
           test -d supabase/migrations
           ls -1 supabase/migrations/*.sql
           test -f supabase/seed.sql
+
+      - name: Audit RLS on all Supabase tables and scan /app for leaked secrets
+        run: |
+          python3 - <<'PY'
+          import glob, re, sys
+
+          sql_files = sorted(glob.glob("supabase/migrations/*.sql"))
+          created = set()
+          rls_enabled = set()
+          for path in sql_files:
+              text = open(path, encoding="utf-8").read()
+              for m in re.finditer(r"CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(public\.\w+)", text, re.I):
+                  created.add(m.group(1).lower())
+              for m in re.finditer(r"ALTER\s+TABLE\s+(?:IF\s+EXISTS\s+)?(public\.\w+)\s+ENABLE\s+ROW\s+LEVEL\s+SECURITY", text, re.I):
+                  rls_enabled.add(m.group(1).lower())
+
+          missing = sorted(created - rls_enabled)
+          if missing:
+              print(f"ERROR: Tables missing ENABLE ROW LEVEL SECURITY: {missing}")
+              sys.exit(1)
+          print(f"Verified RLS enabled on all {len(created)} tables: {sorted(created)}")
+
+          secret_patterns = [r"sb_secret_", r"service_role", r"SUPABASE_SERVICE_ROLE_KEY\s*="]
+          for dart_path in glob.glob("app/lib/**/*.dart", recursive=True):
+              src = open(dart_path, encoding="utf-8").read()
+              for pat in secret_patterns:
+                  if re.search(pat, src):
+                      print(f"ERROR: Potential secret pattern {pat} found in {dart_path}")
+                      sys.exit(1)
+          print("Verified zero server/service-role secrets inside app/lib.")
+          PY
 
       - name: Setup Deno
         uses: denoland/setup-deno@v2

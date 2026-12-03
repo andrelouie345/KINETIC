@@ -5,9 +5,12 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/editorial_empty_state.dart';
 import '../../../core/widgets/editorial_primitives.dart';
+import '../../profile/application/user_profile_provider.dart';
 import '../application/nutrition_providers.dart';
+import '../data/food_directory_catalog.dart';
 import '../domain/fuel_train_bridge.dart';
 import '../domain/nutrition_models.dart';
+import '../domain/tdee_calculator.dart';
 import 'widgets/barcode_scanner_sheet.dart';
 import 'widgets/meal_photo_picker_service.dart';
 import 'widgets/custom_food_sheet.dart';
@@ -27,6 +30,8 @@ class FuelTab extends ConsumerStatefulWidget {
 
 class _FuelTabState extends ConsumerState<FuelTab> {
   final _searchController = TextEditingController();
+  FoodDirectoryCategory? _directoryCategory;
+  bool _showAllDirectoryFoods = false;
 
   @override
   void dispose() {
@@ -103,13 +108,13 @@ class _FuelTabState extends ConsumerState<FuelTab> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const SignalTag(label: 'Vision LLM Edge Analysis'),
+                const SignalTag(label: 'AI Meal Scanner'),
                 const SizedBox(height: 10),
                 Text('Snap Meal Photo', style: textTheme.headlineSmall),
                 const SizedBox(height: 6),
                 Text(
-                  'Uploads privately to Supabase Storage (`meal-photos`) and '
-                  'estimates ingredient grams for your 2-second Quick-Tweak.',
+                  'Securely analyzes your meal photo and estimates ingredient '
+                  'portions for instant macro tracking.',
                   style: textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),
@@ -165,6 +170,8 @@ class _FuelTabState extends ConsumerState<FuelTab> {
     final searchState = ref.watch(nutritionControllerProvider);
     final savedMealsAsync = ref.watch(savedMealsProvider);
     final todayLogsAsync = ref.watch(todayMealLogsProvider);
+    final profile = ref.watch(userProfileProvider);
+    final tdee = profile.tdeeResult;
 
     return ListView(
       key: const Key('fuel_scroll_view'),
@@ -174,7 +181,7 @@ class _FuelTabState extends ConsumerState<FuelTab> {
           children: [
             SignalTag(label: 'Smart Macros'),
             SizedBox(width: 8),
-            SignalTag(label: 'Edge APIs', muted: true),
+            SignalTag(label: 'Verified Nutrition', muted: true),
           ],
         ),
         const SizedBox(height: 14),
@@ -313,10 +320,10 @@ class _FuelTabState extends ConsumerState<FuelTab> {
         const SizedBox(height: 22),
 
         // 02 // DAILY MACRO TELEMETRY
-        const TechnicalCalloutLine(
+        TechnicalCalloutLine(
           index: '02',
           label: 'Daily Macros',
-          trailing: 'Live Target',
+          trailing: 'TDEE ${tdee.maintenanceCalories} kcal',
         ),
         const SizedBox(height: 12),
         summaryAsync.when(
@@ -328,6 +335,65 @@ class _FuelTabState extends ConsumerState<FuelTab> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Row(
+                  children: [
+                    for (
+                      var i = 0;
+                      i < NutritionGoalMode.values.length;
+                      i++
+                    ) ...[
+                      if (i > 0) const SizedBox(width: 6),
+                      Expanded(
+                        child: InkWell(
+                          key: Key(
+                            'fuel_goal_mode_${NutritionGoalMode.values[i].dbValue}',
+                          ),
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => ref
+                              .read(userProfileProvider.notifier)
+                              .setNutritionGoalMode(
+                                NutritionGoalMode.values[i],
+                              ),
+                          child: AnimatedContainer(
+                            duration: const Duration(milliseconds: 140),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 7,
+                            ),
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color:
+                                  profile.goalMode ==
+                                      NutritionGoalMode.values[i]
+                                  ? colors.accent
+                                  : colors.muted,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                switch (NutritionGoalMode.values[i]) {
+                                  NutritionGoalMode.cut => 'CUT (-400)',
+                                  NutritionGoalMode.maintain => 'MAINTAIN',
+                                  NutritionGoalMode.bulk => 'BULK (+300)',
+                                },
+                                maxLines: 1,
+                                style: textTheme.labelSmall?.copyWith(
+                                  color:
+                                      profile.goalMode ==
+                                          NutritionGoalMode.values[i]
+                                      ? colors.onAccent
+                                      : colors.textPrimary,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
@@ -383,11 +449,11 @@ class _FuelTabState extends ConsumerState<FuelTab> {
         ),
         const SizedBox(height: 22),
 
-        // 03 // SMART FOOD SEARCH (USDA + OFF + AI ESTIMATE)
-        const TechnicalCalloutLine(
+        // 03 // FOOD DIRECTORY & SMART SEARCH
+        TechnicalCalloutLine(
           index: '03',
-          label: 'Food Search',
-          trailing: 'USDA · AI',
+          label: 'Food Directory',
+          trailing: '${FoodDirectoryCatalog.entries.length} Foods · AI',
         ),
         const SizedBox(height: 12),
         Row(
@@ -396,9 +462,22 @@ class _FuelTabState extends ConsumerState<FuelTab> {
               child: TextField(
                 key: const Key('food_search_input'),
                 controller: _searchController,
-                decoration: const InputDecoration(
-                  hintText: 'Search any food or dish (e.g. Pork sisig, chicken, rice)...',
+                decoration: InputDecoration(
+                  hintText:
+                      'Search any food or dish (e.g. Adobo, whey, salmon)...',
                   isDense: true,
+                  suffixIcon: searchState.query.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Clear search',
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            _searchController.clear();
+                            ref
+                                .read(nutritionControllerProvider.notifier)
+                                .searchFoods('');
+                          },
+                        )
+                      : null,
                 ),
                 onSubmitted: (val) => ref
                     .read(nutritionControllerProvider.notifier)
@@ -535,6 +614,156 @@ class _FuelTabState extends ConsumerState<FuelTab> {
               ],
             ),
           ),
+        ] else ...[
+          const SizedBox(height: 12),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                ChoiceChip(
+                  key: const Key('food_dir_filter_all'),
+                  label: Text('All (${FoodDirectoryCatalog.entries.length})'),
+                  showCheckmark: false,
+                  selected: _directoryCategory == null,
+                  onSelected: (_) => setState(() => _directoryCategory = null),
+                ),
+                const SizedBox(width: 8),
+                for (final cat in FoodDirectoryCategory.values) ...[
+                  ChoiceChip(
+                    key: Key('food_dir_filter_${cat.name}'),
+                    label: Text(cat.label),
+                    showCheckmark: false,
+                    selected: _directoryCategory == cat,
+                    onSelected: (_) => setState(() => _directoryCategory = cat),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Builder(
+            builder: (context) {
+              final allMatching = _directoryCategory == null
+                  ? FoodDirectoryCatalog.entries
+                  : FoodDirectoryCatalog.entries
+                        .where((e) => e.category == _directoryCategory)
+                        .toList(growable: false);
+              final showAll =
+                  _directoryCategory != null || _showAllDirectoryFoods;
+              final visibleEntries = showAll
+                  ? allMatching
+                  : allMatching.take(8).toList(growable: false);
+
+              return EditorialCard(
+                key: const Key('food_directory_card'),
+                padding: const EdgeInsets.all(14),
+                child: Column(
+                  children: [
+                    for (var i = 0; i < visibleEntries.length; i++) ...[
+                      if (i > 0)
+                        const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 8),
+                          child: Divider(height: 1),
+                        ),
+                      InkWell(
+                        key: Key(
+                          'directory_food_item_${visibleEntries[i].item.externalId}',
+                        ),
+                        borderRadius: BorderRadius.circular(10),
+                        onTap: () => _openQuickTweak(
+                          QuickTweakDraft.fromFoodLookup(
+                            visibleEntries[i].item,
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      visibleEntries[i].item.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: textTheme.titleSmall,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      '${visibleEntries[i].category.label.toUpperCase()} · '
+                                      '${visibleEntries[i].item.servingLabel} · '
+                                      '${visibleEntries[i].item.perServing.proteinG.round()}P '
+                                      '${visibleEntries[i].item.perServing.carbsG.round()}C '
+                                      '${visibleEntries[i].item.perServing.fatG.round()}F',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: textTheme.labelSmall?.copyWith(
+                                        color: colors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  Text(
+                                    '${visibleEntries[i].item.perServing.calories.round()} kcal',
+                                    style: textTheme.labelLarge?.copyWith(
+                                      color: colors.accent,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(width: 6),
+                              Icon(
+                                Icons.add_circle_outline_rounded,
+                                size: 18,
+                                color: colors.accent,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (_directoryCategory == null &&
+                        allMatching.length > 8) ...[
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 8),
+                        child: Divider(height: 1),
+                      ),
+                      SizedBox(
+                        width: double.infinity,
+                        child: TextButton.icon(
+                          key: const Key('toggle_full_food_directory_button'),
+                          onPressed: () => setState(
+                            () => _showAllDirectoryFoods =
+                                !_showAllDirectoryFoods,
+                          ),
+                          icon: Icon(
+                            _showAllDirectoryFoods
+                                ? Icons.expand_less_rounded
+                                : Icons.restaurant_menu_rounded,
+                            size: 16,
+                            color: colors.accent,
+                          ),
+                          label: Text(
+                            _showAllDirectoryFoods
+                                ? 'Show Top Favorites Only'
+                                : 'Browse All ${allMatching.length} Directory Foods',
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              );
+            },
+          ),
         ],
 
         // 04 // MY LOCAL MEALS (SAVED MEALS)
@@ -634,7 +863,7 @@ class _FuelTabState extends ConsumerState<FuelTab> {
                     title: 'FUEL YOUR TRAINING DAY',
                     subtitle:
                         'Scan a nutrition barcode, snap a meal photo, or search '
-                        'USDA whole foods to hit your adaptive carb targets.',
+                        'verified foods to hit your adaptive carb targets.',
                     ctaLabel: 'Scan First Barcode',
                     ctaKey: const Key('fuel_empty_cta'),
                     onCtaPressed: _handleScanBarcode,

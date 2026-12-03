@@ -12,10 +12,7 @@ import '../application/workout_providers.dart';
 /// Strava-inspired Session Summary & Athlete Intelligence screen for any
 /// completed workout in Kinetic Editorial style (Dark & Light theme).
 class WorkoutSessionSummaryScreen extends ConsumerWidget {
-  const WorkoutSessionSummaryScreen({
-    super.key,
-    required this.workout,
-  });
+  const WorkoutSessionSummaryScreen({super.key, required this.workout});
 
   final LocalWorkout workout;
 
@@ -33,9 +30,7 @@ class WorkoutSessionSummaryScreen extends ConsumerWidget {
         ref.watch(recentWorkoutsProvider).asData?.value ?? const [];
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(workout.discipline),
-      ),
+      appBar: AppBar(title: Text(workout.discipline)),
       body: FutureBuilder<List<LocalWorkoutSet>>(
         future: db.getSetsForWorkout(workout.id),
         builder: (context, snapshot) {
@@ -46,8 +41,8 @@ class WorkoutSessionSummaryScreen extends ConsumerWidget {
               ? workout.durationSeconds!
               : (workout.completedAt != null
                     ? workout.completedAt!
-                        .difference(workout.startedAt)
-                        .inSeconds
+                          .difference(workout.startedAt)
+                          .inSeconds
                     : 0);
           final estCalories = _estimateCalories(
             durationSec: durationSec,
@@ -58,7 +53,9 @@ class WorkoutSessionSummaryScreen extends ConsumerWidget {
           // Group sets by exercise
           final byExercise = <String, List<LocalWorkoutSet>>{};
           for (final s in sets) {
-            final label = s.exerciseId.replaceFirst('ex-', '').replaceAll('-', ' ');
+            final label = s.exerciseId
+                .replaceFirst('ex-', '')
+                .replaceAll('-', ' ');
             byExercise.putIfAbsent(label, () => []).add(s);
           }
 
@@ -295,11 +292,9 @@ class WorkoutSessionSummaryScreen extends ConsumerWidget {
                       body: byExercise.isEmpty
                           ? 'No sets recorded'
                           : byExercise.entries
-                              .take(3)
-                              .map(
-                                (e) => '${e.key} (${e.value.length}×)',
-                              )
-                              .join('\n'),
+                                .take(3)
+                                .map((e) => '${e.key} (${e.value.length}×)')
+                                .join('\n'),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -335,16 +330,14 @@ class WorkoutSessionSummaryScreen extends ConsumerWidget {
                       body: bestSet == null
                           ? 'No weighted sets'
                           : '${bestSet.exerciseId.replaceFirst('ex-', '').replaceAll('-', ' ')}\n'
-                              '${UnitConverter.formatWeight(bestSet.weightKg, unit)} × ${bestSet.reps}',
+                                '${UnitConverter.formatWeight(bestSet.weightKg, unit)} × ${bestSet.reps}',
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _AnalysisTile(
                       title: 'Recovery Status',
-                      subtitle: workout.recoveryMode
-                          ? 'RECOVERY'
-                          : 'STANDARD',
+                      subtitle: workout.recoveryMode ? 'RECOVERY' : 'STANDARD',
                       body:
                           'Sleep: ${workout.readinessSleep}/5\n'
                           'Soreness: ${workout.readinessSoreness}/5',
@@ -437,9 +430,7 @@ class _HeroStat extends StatelessWidget {
       children: [
         Text(
           label,
-          style: textTheme.labelSmall?.copyWith(
-            color: colors.textSecondary,
-          ),
+          style: textTheme.labelSmall?.copyWith(color: colors.textSecondary),
         ),
         const SizedBox(height: 4),
         Text(
@@ -478,9 +469,7 @@ class _AnalysisTile extends StatelessWidget {
         children: [
           Text(
             title,
-            style: textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w800,
-            ),
+            style: textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800),
           ),
           const SizedBox(height: 2),
           Text(

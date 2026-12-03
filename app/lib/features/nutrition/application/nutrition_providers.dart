@@ -8,6 +8,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../auth/auth_repository.dart';
+import '../../profile/application/user_profile_provider.dart';
 import '../../workouts/application/active_workout_controller.dart';
 import '../data/nutrition_repository.dart';
 import '../domain/fuel_train_bridge.dart';
@@ -44,13 +45,15 @@ final fuelDayModeProvider = NotifierProvider<FuelDayModeNotifier, FuelDayMode>(
   FuelDayModeNotifier.new,
 );
 
-/// Live Fuel-to-Train Bridge targets reacting to today's workouts & active session.
+/// Live Fuel-to-Train Bridge targets reacting to user TDEE, today's workouts & active session.
 final dynamicFuelTargetsProvider = Provider<DynamicFuelTargets>((ref) {
+  final profile = ref.watch(userProfileProvider);
   final mode = ref.watch(fuelDayModeProvider);
   final workouts = ref.watch(todayWorkoutsProvider).asData?.value ?? const [];
   final activeSession = ref.watch(activeWorkoutProvider);
 
   return FuelTrainBridge.evaluate(
+    base: profile.tdeeResult.toBaseFuelTargets(),
     mode: mode,
     todaysWorkouts: workouts,
     activeWorkoutDiscipline: activeSession?.discipline,

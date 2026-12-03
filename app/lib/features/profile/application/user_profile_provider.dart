@@ -9,12 +9,18 @@ import '../../../core/database/app_database.dart';
 import '../../../core/database/database_provider.dart';
 import '../../../core/utils/unit_converter.dart';
 import '../../auth/auth_repository.dart';
+import '../../nutrition/domain/tdee_calculator.dart';
 import '../../workouts/domain/workout_models.dart';
 
 const String _profileNameKey = 'profile_display_name';
+const String _profileAvatarKey = 'profile_avatar_url';
 const String _profileGoalKey = 'profile_primary_discipline';
 const String _profileHeightKey = 'profile_height_cm';
 const String _profileWeightKey = 'profile_weight_kg';
+const String _profileAgeKey = 'profile_age';
+const String _profileSexKey = 'profile_sex';
+const String _profileActivityKey = 'profile_activity_level';
+const String _profileGoalModeKey = 'profile_goal_mode';
 const String _profileUnitKey = 'profile_unit_system';
 const String _profileEquipKey = 'profile_default_equipment';
 const String _profileInjuriesKey = 'profile_default_injuries';
@@ -31,9 +37,14 @@ final skipOnboardingGateProvider = Provider<bool>((ref) => false);
 class UserProfileState {
   const UserProfileState({
     this.displayName = 'Athlete',
+    this.avatarUrl,
     this.primaryDiscipline = TrainingDiscipline.athletic,
     this.heightCm = 178,
     this.weightKg = 76,
+    this.age = 26,
+    this.sex = BiologicalSex.male,
+    this.activityLevel = ActivityLevel.moderate,
+    this.goalMode = NutritionGoalMode.maintain,
     this.weightUnit = WeightUnit.kg,
     this.defaultEquipment = const {
       'Bodyweight',
@@ -55,9 +66,14 @@ class UserProfileState {
   });
 
   final String displayName;
+  final String? avatarUrl;
   final TrainingDiscipline primaryDiscipline;
   final double heightCm;
   final double weightKg;
+  final int age;
+  final BiologicalSex sex;
+  final ActivityLevel activityLevel;
+  final NutritionGoalMode goalMode;
   final WeightUnit weightUnit;
   final Set<String> defaultEquipment;
   final Set<InjuryFlag> defaultInjuryFlags;
@@ -67,6 +83,15 @@ class UserProfileState {
   final bool onboardingCompleted;
   final bool isHydrated;
   final DateTime? lastSyncedAt;
+
+  TdeeResult get tdeeResult => TdeeCalculator.calculate(
+    weightKg: weightKg,
+    heightCm: heightCm,
+    age: age,
+    sex: sex,
+    activityLevel: activityLevel,
+    goalMode: goalMode,
+  );
 
   String get initials {
     final trimmed = displayName.trim();
@@ -82,9 +107,15 @@ class UserProfileState {
 
   UserProfileState copyWith({
     String? displayName,
+    String? avatarUrl,
+    bool clearAvatarUrl = false,
     TrainingDiscipline? primaryDiscipline,
     double? heightCm,
     double? weightKg,
+    int? age,
+    BiologicalSex? sex,
+    ActivityLevel? activityLevel,
+    NutritionGoalMode? goalMode,
     WeightUnit? weightUnit,
     Set<String>? defaultEquipment,
     Set<InjuryFlag>? defaultInjuryFlags,
@@ -97,9 +128,14 @@ class UserProfileState {
   }) {
     return UserProfileState(
       displayName: displayName ?? this.displayName,
+      avatarUrl: clearAvatarUrl ? null : (avatarUrl ?? this.avatarUrl),
       primaryDiscipline: primaryDiscipline ?? this.primaryDiscipline,
       heightCm: heightCm ?? this.heightCm,
       weightKg: weightKg ?? this.weightKg,
+      age: age ?? this.age,
+      sex: sex ?? this.sex,
+      activityLevel: activityLevel ?? this.activityLevel,
+      goalMode: goalMode ?? this.goalMode,
       weightUnit: weightUnit ?? this.weightUnit,
       defaultEquipment: defaultEquipment ?? this.defaultEquipment,
       defaultInjuryFlags: defaultInjuryFlags ?? this.defaultInjuryFlags,
@@ -131,9 +167,14 @@ class UserProfileNotifier extends Notifier<UserProfileState> {
   Future<void> _hydrate({required bool skipGate}) async {
     final db = ref.read(appDatabaseProvider);
     final name = await db.getPreference(_profileNameKey);
+    final avatar = await db.getPreference(_profileAvatarKey);
     final goal = await db.getPreference(_profileGoalKey);
     final heightRaw = await db.getPreference(_profileHeightKey);
     final weightRaw = await db.getPreference(_profileWeightKey);
+    final ageRaw = await db.getPreference(_profileAgeKey);
+    final sexRaw = await db.getPreference(_profileSexKey);
+    final activityRaw = await db.getPreference(_profileActivityKey);
+    final goalModeRaw = await db.getPreference(_profileGoalModeKey);
     final unitRaw = await db.getPreference(_profileUnitKey);
     final equipRaw = await db.getPreference(_profileEquipKey);
     final injuriesRaw = await db.getPreference(_profileInjuriesKey);
@@ -147,11 +188,20 @@ class UserProfileNotifier extends Notifier<UserProfileState> {
 
     state = state.copyWith(
       displayName: (name != null && name.trim().isNotEmpty) ? name : null,
+      avatarUrl: (avatar != null && avatar.trim().isNotEmpty) ? avatar : null,
       primaryDiscipline: goal != null
           ? TrainingDiscipline.fromLabel(goal)
           : null,
       heightCm: double.tryParse(heightRaw ?? ''),
       weightKg: double.tryParse(weightRaw ?? ''),
+      age: int.tryParse(ageRaw ?? ''),
+      sex: sexRaw != null ? BiologicalSex.fromDb(sexRaw) : null,
+      activityLevel: activityRaw != null
+          ? ActivityLevel.fromDb(activityRaw)
+          : null,
+      goalMode: goalModeRaw != null
+          ? NutritionGoalMode.fromDb(goalModeRaw)
+          : null,
       weightUnit: unitRaw != null ? WeightUnit.fromDb(unitRaw) : null,
       defaultEquipment: _decodeStringSet(equipRaw),
       defaultInjuryFlags: _decodeInjurySet(injuriesRaw),
@@ -193,22 +243,37 @@ class UserProfileNotifier extends Notifier<UserProfileState> {
 
   Future<void> updateAthleteProfile({
     String? displayName,
+    String? avatarUrl,
+    bool clearAvatar = false,
     TrainingDiscipline? primaryDiscipline,
     double? heightCm,
     double? weightKg,
+    int? age,
+    BiologicalSex? sex,
+    ActivityLevel? activityLevel,
+    NutritionGoalMode? goalMode,
     WeightUnit? weightUnit,
   }) async {
     _hasLocalEdit = true;
     state = state.copyWith(
       displayName: displayName,
+      avatarUrl: avatarUrl,
+      clearAvatarUrl: clearAvatar,
       primaryDiscipline: primaryDiscipline,
       heightCm: heightCm,
       weightKg: weightKg,
+      age: age,
+      sex: sex,
+      activityLevel: activityLevel,
+      goalMode: goalMode,
       weightUnit: weightUnit,
     );
     await _persistAll();
     unawaited(_syncProfileToSupabase());
   }
+
+  Future<void> setNutritionGoalMode(NutritionGoalMode mode) =>
+      updateAthleteProfile(goalMode: mode);
 
   Future<void> setWeightUnit(WeightUnit unit) =>
       updateAthleteProfile(weightUnit: unit);
@@ -274,9 +339,14 @@ class UserProfileNotifier extends Notifier<UserProfileState> {
   Future<void> _persistAll() async {
     final db = ref.read(appDatabaseProvider);
     await db.setPreference(_profileNameKey, state.displayName);
+    await db.setPreference(_profileAvatarKey, state.avatarUrl ?? '');
     await db.setPreference(_profileGoalKey, state.primaryDiscipline.label);
     await db.setPreference(_profileHeightKey, state.heightCm.toString());
     await db.setPreference(_profileWeightKey, state.weightKg.toString());
+    await db.setPreference(_profileAgeKey, state.age.toString());
+    await db.setPreference(_profileSexKey, state.sex.dbValue);
+    await db.setPreference(_profileActivityKey, state.activityLevel.dbValue);
+    await db.setPreference(_profileGoalModeKey, state.goalMode.dbValue);
     await db.setPreference(_profileUnitKey, state.weightUnit.dbValue);
     await db.setPreference(
       _profileEquipKey,
@@ -305,13 +375,23 @@ class UserProfileNotifier extends Notifier<UserProfileState> {
     final auth = ref.read(authRepositoryProvider).currentSnapshot;
     final profileId = auth.user?.id ?? 'local-athlete';
     final now = DateTime.now().toUtc();
+    final tdee = state.tdeeResult;
     await db.upsertCachedProfile(
       CachedProfilesCompanion.insert(
         id: profileId,
         displayName: drift.Value(state.displayName),
+        avatarUrl: drift.Value(state.avatarUrl),
         unitSystem: drift.Value(state.weightUnit.dbValue),
         heightCm: drift.Value(state.heightCm),
         weightKg: drift.Value(state.weightKg),
+        age: drift.Value(state.age),
+        sex: drift.Value(state.sex.dbValue),
+        activityLevel: drift.Value(state.activityLevel.dbValue),
+        goalMode: drift.Value(state.goalMode.dbValue),
+        dailyCalorieTarget: drift.Value(tdee.targetCalories),
+        dailyProteinG: drift.Value(tdee.proteinG),
+        dailyCarbsG: drift.Value(tdee.carbsG),
+        dailyFatG: drift.Value(tdee.fatG),
         primaryGoal: drift.Value(
           _mapDisciplineToProfileGoal(state.primaryDiscipline),
         ),
@@ -336,14 +416,24 @@ class UserProfileNotifier extends Notifier<UserProfileState> {
     final client = ref.read(supabaseClientProvider);
     final user = client?.auth.currentUser;
     if (client == null || user == null) return;
+    final tdee = state.tdeeResult;
 
     try {
       await client.from('profiles').upsert(<String, dynamic>{
         'id': user.id,
         'display_name': state.displayName,
+        'avatar_url': state.avatarUrl,
         'unit_system': state.weightUnit.dbValue,
         'height_cm': state.heightCm,
         'weight_kg': state.weightKg,
+        'age': state.age,
+        'sex': state.sex.dbValue,
+        'activity_level': state.activityLevel.dbValue,
+        'goal_mode': state.goalMode.dbValue,
+        'daily_calorie_target': tdee.targetCalories,
+        'daily_protein_g': tdee.proteinG,
+        'daily_carbs_g': tdee.carbsG,
+        'daily_fat_g': tdee.fatG,
         'primary_goal': _mapDisciplineToProfileGoal(state.primaryDiscipline),
         'available_equipment': state.defaultEquipment.toList(),
         'injury_flags': state.defaultInjuryFlags.map((e) => e.label).toList(),

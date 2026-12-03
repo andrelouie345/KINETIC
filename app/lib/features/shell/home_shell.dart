@@ -7,6 +7,7 @@ import '../../core/services/media_precache_service.dart';
 import '../../core/sync/sync_status_indicator.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/theme/theme_controller.dart';
+import '../../core/widgets/profile_avatar.dart';
 import '../athletes/application/athlete_providers.dart';
 import '../athletes/presentation/athletes_tab.dart';
 import '../auth/auth_repository.dart';
@@ -194,24 +195,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 child: Stack(
                   clipBehavior: Clip.none,
                   children: [
-                    Container(
+                    ProfileAvatar(
                       key: const Key('profile_avatar_button'),
-                      width: 34,
-                      height: 34,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: colors.surface,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: colors.accent, width: 1.5),
-                      ),
-                      child: Text(
-                        profile.initials,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colors.textPrimary,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 0.2,
-                        ),
-                      ),
+                      initials: profile.initials,
+                      avatarUrl: profile.avatarUrl,
                     ),
                     if (authSnapshot.status == AuthStatus.authenticated)
                       Positioned(

@@ -3,14 +3,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/editorial_primitives.dart';
+import '../../../core/widgets/kinetic_gradient_hero.dart';
 import '../../auth/auth_screen.dart';
 import 'onboarding_screen.dart';
 
 /// Full-bleed B&W Kinetic Editorial Landing Screen with tight-tracked display
 /// typography, Signal Green "Get Started" CTA, "Sign In" button, and an
-/// immediate "Continue Offline (Guest)" entry path.
+/// immediate "Continue as Guest" entry path.
 class LandingScreen extends ConsumerWidget {
   const LandingScreen({super.key});
+
+  static const String _landingHeroPhoto =
+      'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Usain_BoltLondon2012.jpg/960px-Usain_BoltLondon2012.jpg';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -20,143 +24,123 @@ class LandingScreen extends ConsumerWidget {
     return Scaffold(
       key: const Key('landing_screen'),
       backgroundColor: const Color(0xFF0A0A0A),
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          // Full-bleed high-contrast B&W kinetic editorial geometry backdrop
-          const _KineticMonochromeBackdrop(),
+      body: KineticGradientHero(
+        forceDark: true,
+        imageUrl: _landingHeroPhoto,
+        fallbackLayer: const _KineticMonochromeBackdrop(),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Top editorial brand mark
+                Row(
+                  children: [
+                    Container(
+                      width: 10,
+                      height: 10,
+                      decoration: BoxDecoration(
+                        color: colors.accent,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      'KINETIC',
+                      style: textTheme.titleMedium?.copyWith(
+                        color: const Color(0xFFFFFFFF),
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 2.2,
+                      ),
+                    ),
+                    const Spacer(),
+                    const SignalTag(label: 'Ready to Train', muted: true),
+                  ],
+                ),
+                const Spacer(),
 
-          // Gradient scrim ensuring crisp editorial text contrast
-          const DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0.0, 0.45, 0.82, 1.0],
-                colors: [
-                  Color(0x550A0A0A),
-                  Color(0x660A0A0A),
-                  Color(0xE80A0A0A),
-                  Color(0xFF0A0A0A),
-                ],
-              ),
+                // High-impact tight-tracked editorial headline
+                const SignalTag(label: 'Athletic Performance'),
+                const SizedBox(height: 16),
+                Text(
+                  'TRAIN\nWITHOUT\nLIMITS.',
+                  key: const Key('landing_headline'),
+                  style: textTheme.displayLarge?.copyWith(
+                    fontSize: 48,
+                    height: 0.96,
+                    letterSpacing: -2.0,
+                    color: const Color(0xFFFFFFFF),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'Goal-based sessions, adaptive gym player, smart macro '
+                  'fueling, skill trees, and muscle heatmaps — engineered for '
+                  'real athletes.',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: const Color(0xFFB7BCB7),
+                  ),
+                ),
+                const SizedBox(height: 28),
+
+                // Primary Signal Green CTA: Get Started -> 3-Step Onboarding
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    key: const Key('landing_get_started_button'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const OnboardingScreen(),
+                      ),
+                    ),
+                    icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                    label: const Text('Get Started'),
+                  ),
+                ),
+                const SizedBox(height: 12),
+
+                // Secondary Sign In button
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    key: const Key('landing_sign_in_button'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFFFFFFFF),
+                      side: const BorderSide(color: Color(0xFF3E423E)),
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) =>
+                            const AuthScreen(proceedToOnboarding: true),
+                      ),
+                    ),
+                    child: const Text('Sign In'),
+                  ),
+                ),
+                const SizedBox(height: 8),
+
+                // Tertiary Guest Option
+                Center(
+                  child: TextButton(
+                    key: const Key('landing_guest_button'),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const OnboardingScreen(),
+                      ),
+                    ),
+                    child: Text(
+                      'Continue as Guest',
+                      style: textTheme.labelLarge?.copyWith(
+                        color: const Color(0xFFA0A5A0),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 20, 24, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Top editorial brand mark
-                  Row(
-                    children: [
-                      Container(
-                        width: 10,
-                        height: 10,
-                        decoration: BoxDecoration(
-                          color: colors.accent,
-                          shape: BoxShape.circle,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Text(
-                        'KINETIC',
-                        style: textTheme.titleMedium?.copyWith(
-                          color: const Color(0xFFFFFFFF),
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2.2,
-                        ),
-                      ),
-                      const Spacer(),
-                      const SignalTag(label: 'Offline-First', muted: true),
-                    ],
-                  ),
-                  const Spacer(),
-
-                  // High-impact tight-tracked editorial headline
-                  const SignalTag(label: 'Athletic Performance'),
-                  const SizedBox(height: 16),
-                  Text(
-                    'TRAIN\nWITHOUT\nLIMITS.',
-                    key: const Key('landing_headline'),
-                    style: textTheme.displayLarge?.copyWith(
-                      fontSize: 48,
-                      height: 0.96,
-                      letterSpacing: -2.0,
-                      color: const Color(0xFFFFFFFF),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    'Goal-based sessions, offline Drift gym player, smart macro '
-                    'fueling, skill trees, and muscle heatmaps — engineered for '
-                    'real athletes.',
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: const Color(0xFFB7BCB7),
-                    ),
-                  ),
-                  const SizedBox(height: 28),
-
-                  // Primary Signal Green CTA: Get Started -> 3-Step Onboarding
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      key: const Key('landing_get_started_button'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const OnboardingScreen(),
-                        ),
-                      ),
-                      icon: const Icon(Icons.arrow_forward_rounded, size: 18),
-                      label: const Text('Get Started'),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  // Secondary Sign In button -> Supabase Email + Google/Apple Auth
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton(
-                      key: const Key('landing_sign_in_button'),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFFFFFFFF),
-                        side: const BorderSide(color: Color(0xFF3E423E)),
-                      ),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) =>
-                              const AuthScreen(proceedToOnboarding: true),
-                        ),
-                      ),
-                      child: const Text('Sign In'),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-
-                  // Tertiary Offline Guest Option
-                  Center(
-                    child: TextButton(
-                      key: const Key('landing_guest_button'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => const OnboardingScreen(),
-                        ),
-                      ),
-                      child: Text(
-                        'Continue Offline (Guest)',
-                        style: textTheme.labelLarge?.copyWith(
-                          color: const Color(0xFFA0A5A0),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }

@@ -126,11 +126,11 @@ void main() {
       );
       expect(warmupMoves.length, 3);
 
-      // Verify all famous athletes include photo URLs
+      // Verify all 12 famous athletes include photo URLs
       final athletes = (await db.getAllAthletePrograms())
           .map(AthleteProfile.fromRow)
           .toList();
-      expect(athletes.length, 6);
+      expect(athletes.length, 12);
       for (final athlete in athletes) {
         expect(athlete.imageUrl, isNotNull);
         expect(athlete.imageUrl, startsWith('https://'));
@@ -276,12 +276,20 @@ void main() {
         await tester.pumpAndSettle();
 
         // Switch global unit from KG -> LB & sync timestamp check
-        await tester.tap(find.byKey(const Key('global_unit_toggle_lb')));
-        await tester.pumpAndSettle();
-
         final settingsScroll = _scrollableFor(
           const Key('settings_scroll_view'),
         );
+        final lbToggle = find.byKey(const Key('global_unit_toggle_lb'));
+        await tester.scrollUntilVisible(
+          lbToggle,
+          250,
+          scrollable: settingsScroll,
+        );
+        await tester.ensureVisible(lbToggle);
+        await tester.pumpAndSettle();
+        await tester.tap(lbToggle);
+        await tester.pumpAndSettle();
+
         final syncBtn = find.byKey(const Key('sync_now_button'));
         await tester.scrollUntilVisible(
           syncBtn,
@@ -362,10 +370,13 @@ void main() {
         await tester.pumpAndSettle();
 
         // 4. Verify LB header, enter 100 lb via Quick Numeric Sheet -> stored canonically as ~45.36 kg in Drift
-        expect(
-          tester.widget<Text>(find.byKey(const Key('weight_header_0'))).data,
-          contains('(LB)'),
+        final weightHeader0 = find.byKey(const Key('weight_header_0'));
+        await tester.scrollUntilVisible(
+          weightHeader0,
+          200,
+          scrollable: playerScroll,
         );
+        expect(tester.widget<Text>(weightHeader0).data, contains('(LB)'));
         final weightValue = find.byKey(const Key('weight_value_0_0'));
         await tester.scrollUntilVisible(
           weightValue,

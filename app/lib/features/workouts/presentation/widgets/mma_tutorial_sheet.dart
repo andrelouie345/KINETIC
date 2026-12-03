@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/database/app_database.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../application/workout_timers_controller.dart';
+import 'mma_motion_player.dart';
 
 /// Opens the Kinetic Editorial MMA Technique Tutorial detail sheet.
 Future<void> showMmaTutorialSheet(
@@ -38,36 +38,12 @@ class _MmaTutorialDetailSheetState
   late final List<String> _steps;
   late final List<String> _mistakes;
 
-  int _frameIndex = 0;
-  bool _isPlaying = true;
-  bool _slowMotion = false;
-  Timer? _timer;
-
   @override
   void initState() {
     super.initState();
     _frames = _decodeFrames(widget.tutorial.demoFramesJson);
     _steps = _decodeStringList(widget.tutorial.stepByStepJson);
     _mistakes = _decodeStringList(widget.tutorial.commonMistakesJson);
-    _startTicker();
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  void _startTicker() {
-    _timer?.cancel();
-    if (!_isPlaying || _frames.length <= 1) return;
-    final interval = Duration(milliseconds: _slowMotion ? 2600 : 1400);
-    _timer = Timer.periodic(interval, (_) {
-      if (!mounted) return;
-      setState(() {
-        _frameIndex = (_frameIndex + 1) % _frames.length;
-      });
-    });
   }
 
   List<Map<String, dynamic>> _decodeFrames(String raw) {
@@ -106,10 +82,6 @@ class _MmaTutorialDetailSheetState
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final frame = _frames[_frameIndex % _frames.length];
-    final phase = (frame['phase'] ?? 'STANCE').toString();
-    final label = (frame['label'] ?? '01 // PHASE').toString();
-    final cue = (frame['cue'] ?? widget.tutorial.stanceNotes).toString();
 
     return Container(
       decoration: BoxDecoration(
@@ -181,104 +153,11 @@ class _MmaTutorialDetailSheetState
               ],
               const SizedBox(height: 16),
 
-              // Visual Frame Player
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).scaffoldBackgroundColor,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: colors.hairline),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    AnimatedSwitcher(
-                      duration: Duration(
-                        milliseconds: _slowMotion ? 500 : 260,
-                      ),
-                      child: Container(
-                        key: ValueKey('frame_$_frameIndex'),
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: colors.surface,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: colors.accent.withValues(alpha: 0.45),
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                Icon(
-                                  Icons.sports_mma_rounded,
-                                  color: colors.accent,
-                                  size: 20,
-                                ),
-                                const SizedBox(width: 8),
-                                Text(
-                                  label,
-                                  style: textTheme.labelLarge?.copyWith(
-                                    color: colors.accent,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Text(
-                                  phase,
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: colors.textSecondary,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Text(
-                              cue,
-                              style: textTheme.bodyMedium?.copyWith(
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        IconButton.filledTonal(
-                          onPressed: () {
-                            setState(() => _isPlaying = !_isPlaying);
-                            _startTicker();
-                          },
-                          icon: Icon(
-                            _isPlaying
-                                ? Icons.pause_rounded
-                                : Icons.play_arrow_rounded,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        FilterChip(
-                          label: Text(_slowMotion ? '0.5x Slow-Mo' : '1x Speed'),
-                          selected: _slowMotion,
-                          onSelected: (val) {
-                            setState(() => _slowMotion = val);
-                            _startTicker();
-                          },
-                        ),
-                        const Spacer(),
-                        Text(
-                          '${_frameIndex + 1}/${_frames.length}',
-                          style: textTheme.labelSmall?.copyWith(
-                            color: colors.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
+              // Continuous 45fps Kinetic Biomechanical Motion Animation Player
+              MmaMotionPlayer(
+                tutorialId: widget.tutorial.id,
+                frames: _frames,
+                onFrameIndexChanged: (_) {},
               ),
               const SizedBox(height: 18),
 
@@ -317,10 +196,7 @@ class _MmaTutorialDetailSheetState
                       ),
                       const SizedBox(width: 10),
                       Expanded(
-                        child: Text(
-                          entry.value,
-                          style: textTheme.bodyMedium,
-                        ),
+                        child: Text(entry.value, style: textTheme.bodyMedium),
                       ),
                     ],
                   ),
@@ -363,10 +239,7 @@ class _MmaTutorialDetailSheetState
                       ..._mistakes.map(
                         (m) => Padding(
                           padding: const EdgeInsets.only(bottom: 4),
-                          child: Text(
-                            '• $m',
-                            style: textTheme.bodySmall,
-                          ),
+                          child: Text('• $m', style: textTheme.bodySmall),
                         ),
                       ),
                     ],

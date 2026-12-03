@@ -472,6 +472,7 @@ class PlannedExercise {
     required this.targetSets,
     required this.targetReps,
     required this.restSeconds,
+    this.roundSeconds,
     this.loadGuidance,
   });
 
@@ -479,6 +480,7 @@ class PlannedExercise {
   final int targetSets;
   final int targetReps;
   final int restSeconds;
+  final int? roundSeconds;
   final String? loadGuidance;
 }
 

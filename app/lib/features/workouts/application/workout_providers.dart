@@ -28,6 +28,21 @@ final completedWorkoutHistoryProvider = FutureProvider<List<LocalWorkout>>((
   return db.getAllCompletedWorkouts();
 });
 
+/// Historical previous best benchmarks keyed by exerciseId for progressive overload.
+final exercisePreviousBestsProvider =
+    FutureProvider<Map<String, ExercisePreviousBest>>((ref) async {
+      final db = ref.watch(appDatabaseProvider);
+      final allSets = await db.getAllWorkoutSets();
+      final byExercise = <String, List<LocalWorkoutSet>>{};
+      for (final s in allSets) {
+        byExercise.putIfAbsent(s.exerciseId, () => []).add(s);
+      }
+      return {
+        for (final entry in byExercise.entries)
+          entry.key: WorkoutEngine.summarizePreviousBest(entry.value),
+      };
+    });
+
 @immutable
 class WorkoutGeneratorState {
   const WorkoutGeneratorState({
@@ -39,6 +54,7 @@ class WorkoutGeneratorState {
     this.includeAdvanced = false,
     this.bodyweightOnly = false,
     this.selectedMuscleGroups = const {},
+    this.dayIndex = 0,
   });
 
   final TrainingDiscipline discipline;
@@ -49,6 +65,7 @@ class WorkoutGeneratorState {
   final bool includeAdvanced;
   final bool bodyweightOnly;
   final Set<MuscleGroupFilter> selectedMuscleGroups;
+  final int dayIndex;
 
   WorkoutGeneratorState copyWith({
     TrainingDiscipline? discipline,
@@ -59,6 +76,7 @@ class WorkoutGeneratorState {
     bool? includeAdvanced,
     bool? bodyweightOnly,
     Set<MuscleGroupFilter>? selectedMuscleGroups,
+    int? dayIndex,
   }) {
     return WorkoutGeneratorState(
       discipline: discipline ?? this.discipline,
@@ -69,6 +87,7 @@ class WorkoutGeneratorState {
       includeAdvanced: includeAdvanced ?? this.includeAdvanced,
       bodyweightOnly: bodyweightOnly ?? this.bodyweightOnly,
       selectedMuscleGroups: selectedMuscleGroups ?? this.selectedMuscleGroups,
+      dayIndex: dayIndex ?? this.dayIndex,
     );
   }
 }
@@ -170,6 +189,14 @@ class WorkoutGeneratorNotifier extends Notifier<WorkoutGeneratorState> {
       readiness: state.readiness.copyWith(recoveryModeAccepted: enabled),
     );
   }
+
+  void selectDayIndex(int index) {
+    state = state.copyWith(dayIndex: index.clamp(0, 3));
+  }
+
+  void advanceDay() {
+    state = state.copyWith(dayIndex: (state.dayIndex + 1) % 4);
+  }
 }
 
 final workoutGeneratorProvider =
@@ -178,7 +205,7 @@ final workoutGeneratorProvider =
     );
 
 /// Live generated workout plan recomputed whenever generator inputs, user
-/// training preferences, or the offline Drift exercise catalog change.
+/// training preferences, previous performance benchmarks, or the exercise catalog change.
 final generatedWorkoutPlanProvider = Provider<AsyncValue<GeneratedWorkoutPlan>>(
   (ref) {
     final config = ref.watch(workoutGeneratorProvider);
@@ -186,6 +213,8 @@ final generatedWorkoutPlanProvider = Provider<AsyncValue<GeneratedWorkoutPlan>>(
       userProfileProvider.select((p) => p.defaultRestSeconds),
     );
     final catalogAsync = ref.watch(exerciseCatalogProvider);
+    final prevBests =
+        ref.watch(exercisePreviousBestsProvider).asData?.value ?? const {};
 
     return catalogAsync.whenData(
       (catalog) => WorkoutEngine.generate(
@@ -199,13 +228,14 @@ final generatedWorkoutPlanProvider = Provider<AsyncValue<GeneratedWorkoutPlan>>(
         bodyweightOnly: config.bodyweightOnly,
         selectedMuscleGroups: config.selectedMuscleGroups,
         defaultRestSecondsOverride: defaultRest != 90 ? defaultRest : null,
+        dayIndex: config.dayIndex,
+        previousBests: prevBests,
       ),
     );
   },
 );
 
-
-final mmaTutorialsProvider = StreamProvider<List<CachedMmaTutorial>>((ref) {
+final mmaTutorialsProvider = FutureProvider<List<CachedMmaTutorial>>((ref) {
   final db = ref.watch(appDatabaseProvider);
-  return db.watchAllMmaTutorials();
+  return db.getAllMmaTutorials();
 });

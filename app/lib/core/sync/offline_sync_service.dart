@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:drift/drift.dart' as drift;
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -62,8 +63,18 @@ abstract class SyncRemoteGateway {
   });
 }
 
+/// Optional pull capability allowing gateways backed by Supabase to hydrate
+/// remote user records into Drift SQLite when signing in on a new device.
+abstract interface class PullSyncGateway {
+  Future<List<Map<String, dynamic>>> fetchUserRows({
+    required String table,
+    required String userId,
+    String userIdColumn = 'user_id',
+  });
+}
+
 /// Production [SyncRemoteGateway] backed by `supabase_flutter`.
-class SupabaseSyncGateway implements SyncRemoteGateway {
+class SupabaseSyncGateway implements SyncRemoteGateway, PullSyncGateway {
   const SupabaseSyncGateway(this._client);
 
   final SupabaseClient? _client;
@@ -103,9 +114,24 @@ class SupabaseSyncGateway implements SyncRemoteGateway {
   }) async {
     final client = _client;
     if (client == null) {
-      throw StateError('Supabase client is not configured.');
+      throw StateError('Cloud sync is unavailable in offline mode.');
     }
     await client.from(table).upsert(payload, onConflict: onConflict);
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> fetchUserRows({
+    required String table,
+    required String userId,
+    String userIdColumn = 'user_id',
+  }) async {
+    final client = _client;
+    if (client == null) return const [];
+    final rows = await client.from(table).select().eq(userIdColumn, userId);
+    return (rows as List)
+        .whereType<Map<dynamic, dynamic>>()
+        .map((r) => Map<String, dynamic>.from(r))
+        .toList();
   }
 }
 
@@ -119,6 +145,8 @@ class OfflineSyncReport {
     this.migratedGuestCount = 0,
     this.remoteWinsCount = 0,
     this.retryAttemptsUsed = 0,
+    this.pulledCount = 0,
+    this.lastError,
   });
 
   final int syncedCount;
@@ -128,6 +156,8 @@ class OfflineSyncReport {
   final int migratedGuestCount;
   final int remoteWinsCount;
   final int retryAttemptsUsed;
+  final int pulledCount;
+  final String? lastError;
 }
 
 /// Resilient, dependency-ordered offline sync engine with:
@@ -193,14 +223,11 @@ class OfflineSyncService {
   Future<OfflineSyncReport> syncPendingRecords() async {
     final userId = _gateway.authenticatedUserId;
     if (userId == null || userId.isEmpty) {
-      final pending = await db.countPendingSyncRecords();
-      return OfflineSyncReport(
+      return const OfflineSyncReport(
         syncedCount: 0,
         failedCount: 0,
         skippedOffline: true,
-        message: pending == 0
-            ? 'All local records up to date (offline mode).'
-            : '$pending record${pending == 1 ? '' : 's'} safely queued offline in Drift until sign-in.',
+        message: 'Training in Guest mode — sign in anytime to back up across devices.',
       );
     }
 
@@ -211,6 +238,8 @@ class OfflineSyncService {
     var failed = 0;
     var remoteWins = 0;
     var totalRetries = 0;
+    var pulledCount = 0;
+    String? firstError;
     final syncedWorkoutIds = <String>{};
     final syncedSavedMealIds = <String>{};
 
@@ -222,6 +251,7 @@ class OfflineSyncService {
       required Future<void> Function() markSynced,
       String? onConflict,
     }) async {
+      Object? lastCaught;
       for (var attempt = 1; attempt <= retryPolicy.maxAttempts; attempt++) {
         try {
           final remoteUpdatedAt = await _gateway.fetchRemoteUpdatedAt(
@@ -248,12 +278,16 @@ class OfflineSyncService {
           synced++;
           return true;
         } catch (e) {
+          lastCaught = e;
           debugPrint('OfflineSyncService error on $table/$recordId: $e');
           if (attempt < retryPolicy.maxAttempts) {
             totalRetries++;
             await _delayFn(retryPolicy.delayForAttempt(attempt));
           }
         }
+      }
+      if (lastCaught != null) {
+        firstError ??= _formatSyncError(lastCaught, table);
       }
       failed++;
       return false;
@@ -273,6 +307,14 @@ class OfflineSyncService {
           'unit_system': p.unitSystem,
           'height_cm': p.heightCm,
           'weight_kg': p.weightKg,
+          'age': p.age,
+          'sex': p.sex,
+          'activity_level': p.activityLevel,
+          'goal_mode': p.goalMode,
+          'daily_calorie_target': p.dailyCalorieTarget,
+          'daily_protein_g': p.dailyProteinG,
+          'daily_carbs_g': p.dailyCarbsG,
+          'daily_fat_g': p.dailyFatG,
           'primary_goal': p.primaryGoal,
           'available_equipment': _tryDecodeStringList(p.availableEquipmentJson),
           'injury_flags': _tryDecodeStringList(p.injuryFlagsJson),
@@ -366,7 +408,7 @@ class OfflineSyncService {
           'name': m.name,
           'description': m.description,
           'barcode': m.barcode,
-          'source': m.source,
+          'source': _normalizeSavedMealSource(m.source),
           'external_food_id': m.externalFoodId,
           'serving_size_g': m.servingSizeG,
           'serving_label': m.servingLabel,
@@ -406,7 +448,7 @@ class OfflineSyncService {
           'saved_meal_id': l.savedMealId,
           'meal_type': l.mealType,
           'name': l.name,
-          'source': l.source,
+          'source': _normalizeMealLogSource(l.source),
           'external_food_id': l.externalFoodId,
           'barcode': l.barcode,
           'servings': l.servings,
@@ -448,17 +490,483 @@ class OfflineSyncService {
       );
     }
 
+    // 7. Sync pending custom workout routines
+    final syncedCustomIds = <String>{};
+    final pendingCustomWorkouts = await db.getPendingSyncCustomWorkouts();
+    for (final cw in pendingCustomWorkouts) {
+      final ok = await pushWithLwwAndRetry(
+        table: 'custom_workouts',
+        recordId: cw.id,
+        localUpdatedAt: cw.updatedAt,
+        payload: <String, dynamic>{
+          'id': cw.id,
+          'user_id': userId,
+          'title': cw.title,
+          'discipline': cw.discipline,
+          'notes': cw.notes,
+          'updated_at': cw.updatedAt.toUtc().toIso8601String(),
+        },
+        markSynced: () => db.markCustomWorkoutSynced(cw.id),
+      );
+      if (ok) syncedCustomIds.add(cw.id);
+    }
+
+    // 8. Sync pending custom workout exercise slots
+    final failedCustomIds = pendingCustomWorkouts
+        .map((c) => c.id)
+        .where((id) => !syncedCustomIds.contains(id))
+        .toSet();
+    final pendingCustomItems = await db.getPendingSyncCustomWorkoutExercises();
+    for (final item in pendingCustomItems) {
+      if (failedCustomIds.contains(item.customWorkoutId)) {
+        failed++;
+        continue;
+      }
+      await pushWithLwwAndRetry(
+        table: 'custom_workout_exercises',
+        recordId: item.id,
+        localUpdatedAt: item.updatedAt,
+        payload: <String, dynamic>{
+          'id': item.id,
+          'custom_workout_id': item.customWorkoutId,
+          'user_id': userId,
+          'exercise_id': item.exerciseId,
+          'sort_order': item.sortOrder,
+          'target_sets': item.targetSets,
+          'target_reps': item.targetReps,
+          'round_seconds': item.roundSeconds,
+          'rest_seconds': item.restSeconds,
+          'updated_at': item.updatedAt.toUtc().toIso8601String(),
+        },
+        markSynced: () => db.markCustomWorkoutExerciseSynced(item.id),
+      );
+    }
+
+    // 9. Pull newer remote cloud records into Drift for multi-device sync
+    if (_gateway case final PullSyncGateway pullGateway) {
+      try {
+        pulledCount = await _pullRemoteRecords(pullGateway, userId);
+      } catch (e) {
+        debugPrint('OfflineSyncService pull error: $e');
+        firstError ??= _formatSyncError(e, 'cloud pull');
+      }
+    }
+
+    final totalSynced = synced + pulledCount;
+    final message = failed == 0
+        ? (pulledCount > 0 && synced == 0
+              ? 'Synced $pulledCount cloud record${pulledCount == 1 ? '' : 's'} to device.'
+              : 'Backed up $synced record${synced == 1 ? '' : 's'} to cloud.')
+        : (firstError != null
+              ? 'Sync failed ($failed pending): $firstError'
+              : 'Backed up $synced; $failed queued for automatic retry.');
+
     return OfflineSyncReport(
-      syncedCount: synced,
+      syncedCount: totalSynced,
       failedCount: failed,
       skippedOffline: false,
       migratedGuestCount: migratedGuestCount,
       remoteWinsCount: remoteWins,
       retryAttemptsUsed: totalRetries,
-      message: failed == 0
-          ? 'Synced $synced record${synced == 1 ? '' : 's'} to Supabase.'
-          : 'Synced $synced; $failed queued for exponential retry.',
+      pulledCount: pulledCount,
+      lastError: firstError,
+      message: message,
     );
+  }
+
+  Future<int> _pullRemoteRecords(
+    PullSyncGateway pullGateway,
+    String userId,
+  ) async {
+    var pulled = 0;
+
+    DateTime? parseTs(dynamic raw) =>
+        raw is String && raw.isNotEmpty ? DateTime.tryParse(raw)?.toUtc() : null;
+
+    // Profiles
+    final remoteProfiles = await pullGateway.fetchUserRows(
+      table: 'profiles',
+      userIdColumn: 'id',
+      userId: userId,
+    );
+    for (final row in remoteProfiles) {
+      final remoteUpdated = parseTs(row['updated_at']) ?? DateTime.now().toUtc();
+      final local = await db.getCachedProfile(userId);
+      if (local == null ||
+          (local.syncStatus == 'synced' &&
+              remoteUpdated.isAfter(local.updatedAt.toUtc()))) {
+        await db.upsertCachedProfile(
+          CachedProfilesCompanion.insert(
+            id: userId,
+            displayName: drift.Value(row['display_name'] as String?),
+            avatarUrl: drift.Value(row['avatar_url'] as String?),
+            unitSystem: drift.Value(
+              (row['unit_system'] as String?) ?? 'metric',
+            ),
+            heightCm: drift.Value((row['height_cm'] as num?)?.toDouble()),
+            weightKg: drift.Value((row['weight_kg'] as num?)?.toDouble()),
+            age: drift.Value((row['age'] as num?)?.toInt() ?? 26),
+            sex: drift.Value((row['sex'] as String?) ?? 'male'),
+            activityLevel: drift.Value(
+              (row['activity_level'] as String?) ?? 'moderate',
+            ),
+            goalMode: drift.Value((row['goal_mode'] as String?) ?? 'maintain'),
+            primaryGoal: drift.Value(
+              (row['primary_goal'] as String?) ?? 'athletic_performance',
+            ),
+            availableEquipmentJson: drift.Value(
+              jsonEncode((row['available_equipment'] as List?) ?? const []),
+            ),
+            injuryFlagsJson: drift.Value(
+              jsonEncode((row['injury_flags'] as List?) ?? const []),
+            ),
+            defaultRestSeconds: drift.Value(
+              (row['default_rest_seconds'] as num?)?.toInt() ?? 90,
+            ),
+            audioCuesEnabled: drift.Value(
+              (row['audio_cues_enabled'] as bool?) ?? true,
+            ),
+            hapticCuesEnabled: drift.Value(
+              (row['haptic_cues_enabled'] as bool?) ?? true,
+            ),
+            onboardingCompleted: drift.Value(
+              (row['onboarding_completed'] as bool?) ?? false,
+            ),
+            dailyCalorieTarget: drift.Value(
+              (row['daily_calorie_target'] as num?)?.toInt(),
+            ),
+            dailyProteinG: drift.Value((row['daily_protein_g'] as num?)?.toInt()),
+            dailyCarbsG: drift.Value((row['daily_carbs_g'] as num?)?.toInt()),
+            dailyFatG: drift.Value((row['daily_fat_g'] as num?)?.toInt()),
+            themePreference: drift.Value(
+              (row['theme_preference'] as String?) ?? 'dark',
+            ),
+            accentPresetKey: drift.Value(
+              (row['accent_preset_key'] as String?) ?? 'signal_green',
+            ),
+            accentColorHex: drift.Value(row['accent_color_hex'] as String?),
+            updatedAt: drift.Value(remoteUpdated),
+            syncStatus: const drift.Value('synced'),
+          ),
+        );
+        pulled++;
+      }
+    }
+
+    // Workouts
+    final localWorkouts = await db.getAllWorkouts();
+    final localWorkoutById = {for (final w in localWorkouts) w.id: w};
+    final remoteWorkouts = await pullGateway.fetchUserRows(
+      table: 'workouts',
+      userId: userId,
+    );
+    for (final row in remoteWorkouts) {
+      final id = row['id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      final remoteUpdated = parseTs(row['updated_at']) ?? DateTime.now().toUtc();
+      final local = localWorkoutById[id];
+      if (local == null ||
+          (local.syncStatus == 'synced' &&
+              remoteUpdated.isAfter(local.updatedAt.toUtc()))) {
+        await db.upsertWorkout(
+          LocalWorkoutsCompanion.insert(
+            id: id,
+            userId: userId,
+            programId: drift.Value(row['program_id']?.toString()),
+            title: (row['title'] as String?) ?? 'Workout',
+            discipline: drift.Value((row['discipline'] as String?) ?? 'Athletic'),
+            notes: drift.Value(row['notes'] as String?),
+            difficultyTier: drift.Value(row['difficulty_tier'] as String?),
+            readinessSleep: drift.Value((row['readiness_sleep'] as num?)?.toInt()),
+            readinessSoreness: drift.Value(
+              (row['readiness_soreness'] as num?)?.toInt(),
+            ),
+            recoveryMode: drift.Value((row['recovery_mode'] as bool?) ?? false),
+            startedAt: drift.Value(
+              parseTs(row['started_at']) ?? DateTime.now().toUtc(),
+            ),
+            completedAt: drift.Value(parseTs(row['completed_at'])),
+            durationSeconds: drift.Value(
+              (row['duration_seconds'] as num?)?.toInt(),
+            ),
+            totalVolumeKg: drift.Value(
+              (row['total_volume_kg'] as num?)?.toDouble() ?? 0.0,
+            ),
+            updatedAt: drift.Value(remoteUpdated),
+            syncStatus: const drift.Value('synced'),
+          ),
+        );
+        pulled++;
+      }
+    }
+
+    // Workout sets
+    final localSets = await db.getAllWorkoutSets();
+    final localSetById = {for (final s in localSets) s.id: s};
+    final remoteSets = await pullGateway.fetchUserRows(
+      table: 'workout_sets',
+      userId: userId,
+    );
+    for (final row in remoteSets) {
+      final id = row['id']?.toString();
+      final workoutId = row['workout_id']?.toString();
+      if (id == null || id.isEmpty || workoutId == null || workoutId.isEmpty) {
+        continue;
+      }
+      final remoteUpdated = parseTs(row['updated_at']) ?? DateTime.now().toUtc();
+      final local = localSetById[id];
+      if (local == null ||
+          (local.syncStatus == 'synced' &&
+              remoteUpdated.isAfter(local.updatedAt.toUtc()))) {
+        await db.upsertWorkoutSet(
+          LocalWorkoutSetsCompanion.insert(
+            id: id,
+            workoutId: workoutId,
+            userId: userId,
+            exerciseId: (row['exercise_id'] as String?) ?? 'ex-unknown',
+            setNumber: (row['set_number'] as num?)?.toInt() ?? 1,
+            setType: drift.Value((row['set_type'] as String?) ?? 'working'),
+            reps: (row['reps'] as num?)?.toInt() ?? 0,
+            weightKg: drift.Value((row['weight_kg'] as num?)?.toDouble() ?? 0.0),
+            rpe: drift.Value((row['rpe'] as num?)?.toDouble()),
+            restSeconds: drift.Value((row['rest_seconds'] as num?)?.toInt()),
+            e1rmKg: drift.Value((row['e1rm_kg'] as num?)?.toDouble() ?? 0.0),
+            isPr: drift.Value((row['is_pr'] as bool?) ?? false),
+            prType: drift.Value(row['pr_type'] as String?),
+            completedAt: drift.Value(
+              parseTs(row['completed_at']) ?? DateTime.now().toUtc(),
+            ),
+            updatedAt: drift.Value(remoteUpdated),
+            syncStatus: const drift.Value('synced'),
+          ),
+        );
+        pulled++;
+      }
+    }
+
+    // Saved meals
+    final localSavedMeals = await db.getSavedMeals();
+    final localSavedById = {for (final m in localSavedMeals) m.id: m};
+    final remoteSavedMeals = await pullGateway.fetchUserRows(
+      table: 'saved_meals',
+      userId: userId,
+    );
+    for (final row in remoteSavedMeals) {
+      final id = row['id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      final remoteUpdated = parseTs(row['updated_at']) ?? DateTime.now().toUtc();
+      final local = localSavedById[id];
+      if (local == null ||
+          (local.syncStatus == 'synced' &&
+              remoteUpdated.isAfter(local.updatedAt.toUtc()))) {
+        await db.upsertSavedMeal(
+          LocalSavedMealsCompanion.insert(
+            id: id,
+            userId: userId,
+            name: (row['name'] as String?) ?? 'Saved Meal',
+            description: drift.Value(row['description'] as String?),
+            barcode: drift.Value(row['barcode'] as String?),
+            source: drift.Value((row['source'] as String?) ?? 'custom'),
+            externalFoodId: drift.Value(row['external_food_id'] as String?),
+            servingSizeG: drift.Value(
+              (row['serving_size_g'] as num?)?.toDouble(),
+            ),
+            servingLabel: drift.Value(row['serving_label'] as String?),
+            calories: drift.Value((row['calories'] as num?)?.toDouble() ?? 0.0),
+            proteinG: drift.Value((row['protein_g'] as num?)?.toDouble() ?? 0.0),
+            carbsG: drift.Value((row['carbs_g'] as num?)?.toDouble() ?? 0.0),
+            fatG: drift.Value((row['fat_g'] as num?)?.toDouble() ?? 0.0),
+            fiberG: drift.Value((row['fiber_g'] as num?)?.toDouble() ?? 0.0),
+            ingredientsJson: drift.Value(
+              jsonEncode((row['ingredients'] as List?) ?? const []),
+            ),
+            imageUrl: drift.Value(row['image_url'] as String?),
+            isFavorite: drift.Value((row['is_favorite'] as bool?) ?? false),
+            updatedAt: drift.Value(remoteUpdated),
+            syncStatus: const drift.Value('synced'),
+          ),
+        );
+        pulled++;
+      }
+    }
+
+    // Meal logs
+    final localMealLogs = await db.getAllMealLogs();
+    final localMealById = {for (final l in localMealLogs) l.id: l};
+    final remoteMealLogs = await pullGateway.fetchUserRows(
+      table: 'meal_logs',
+      userId: userId,
+    );
+    for (final row in remoteMealLogs) {
+      final id = row['id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      final remoteUpdated = parseTs(row['updated_at']) ?? DateTime.now().toUtc();
+      final local = localMealById[id];
+      if (local == null ||
+          (local.syncStatus == 'synced' &&
+              remoteUpdated.isAfter(local.updatedAt.toUtc()))) {
+        await db.upsertMealLog(
+          LocalMealLogsCompanion.insert(
+            id: id,
+            userId: userId,
+            savedMealId: drift.Value(row['saved_meal_id']?.toString()),
+            mealType: drift.Value((row['meal_type'] as String?) ?? 'snack'),
+            name: (row['name'] as String?) ?? 'Meal',
+            source: drift.Value((row['source'] as String?) ?? 'custom'),
+            externalFoodId: drift.Value(row['external_food_id'] as String?),
+            barcode: drift.Value(row['barcode'] as String?),
+            servings: drift.Value(
+              (row['servings'] as num?)?.toDouble() ?? 1.0,
+            ),
+            calories: drift.Value((row['calories'] as num?)?.toDouble() ?? 0.0),
+            proteinG: drift.Value((row['protein_g'] as num?)?.toDouble() ?? 0.0),
+            carbsG: drift.Value((row['carbs_g'] as num?)?.toDouble() ?? 0.0),
+            fatG: drift.Value((row['fat_g'] as num?)?.toDouble() ?? 0.0),
+            fiberG: drift.Value((row['fiber_g'] as num?)?.toDouble() ?? 0.0),
+            photoUrl: drift.Value(row['photo_url'] as String?),
+            aiConfidence: drift.Value(
+              (row['ai_confidence'] as num?)?.toDouble(),
+            ),
+            loggedAt: drift.Value(
+              parseTs(row['logged_at']) ?? DateTime.now().toUtc(),
+            ),
+            notes: drift.Value(row['notes'] as String?),
+            updatedAt: drift.Value(remoteUpdated),
+            syncStatus: const drift.Value('synced'),
+          ),
+        );
+        pulled++;
+      }
+    }
+
+    // Skill progress
+    final localSkills = await db.getAllSkillProgress();
+    final localSkillById = {for (final s in localSkills) s.id: s};
+    final remoteSkills = await pullGateway.fetchUserRows(
+      table: 'user_skill_progress',
+      userId: userId,
+    );
+    for (final row in remoteSkills) {
+      final id = row['id']?.toString();
+      final nodeId = row['skill_node_id']?.toString();
+      if (id == null || id.isEmpty || nodeId == null || nodeId.isEmpty) {
+        continue;
+      }
+      final remoteUpdated = parseTs(row['updated_at']) ?? DateTime.now().toUtc();
+      final local = localSkillById[id];
+      if (local == null ||
+          (local.syncStatus == 'synced' &&
+              remoteUpdated.isAfter(local.updatedAt.toUtc()))) {
+        await db.upsertSkillProgress(
+          LocalUserSkillProgressCompanion.insert(
+            id: id,
+            userId: userId,
+            skillNodeId: nodeId,
+            status: drift.Value((row['status'] as String?) ?? 'unlocked'),
+            bestValue: drift.Value((row['best_value'] as num?)?.toInt() ?? 0),
+            unlockedAt: drift.Value(parseTs(row['unlocked_at'])),
+            masteredAt: drift.Value(parseTs(row['mastered_at'])),
+            sourceWorkoutId: drift.Value(row['source_workout_id']?.toString()),
+            updatedAt: drift.Value(remoteUpdated),
+            syncStatus: const drift.Value('synced'),
+          ),
+        );
+        pulled++;
+      }
+    }
+
+    // Custom workouts & exercises
+    final localCustom = await db.getAllCustomWorkouts();
+    final localCustomById = {for (final c in localCustom) c.id: c};
+    final remoteCustom = await pullGateway.fetchUserRows(
+      table: 'custom_workouts',
+      userId: userId,
+    );
+    for (final row in remoteCustom) {
+      final id = row['id']?.toString();
+      if (id == null || id.isEmpty) continue;
+      final remoteUpdated = parseTs(row['updated_at']) ?? DateTime.now().toUtc();
+      final local = localCustomById[id];
+      if (local == null ||
+          (local.syncStatus == 'synced' &&
+              remoteUpdated.isAfter(local.updatedAt.toUtc()))) {
+        await db.upsertCustomWorkout(
+          LocalCustomWorkoutsCompanion.insert(
+            id: id,
+            userId: userId,
+            title: (row['title'] as String?) ?? 'Custom Routine',
+            discipline: drift.Value((row['discipline'] as String?) ?? 'Athletic'),
+            notes: drift.Value(row['notes'] as String?),
+            updatedAt: drift.Value(remoteUpdated),
+            syncStatus: const drift.Value('synced'),
+          ),
+        );
+        pulled++;
+      }
+    }
+
+    final localCustomEx = await db.getAllCustomWorkoutExercises();
+    final localCustomExById = {for (final e in localCustomEx) e.id: e};
+    final remoteCustomEx = await pullGateway.fetchUserRows(
+      table: 'custom_workout_exercises',
+      userId: userId,
+    );
+    for (final row in remoteCustomEx) {
+      final id = row['id']?.toString();
+      final parentId = row['custom_workout_id']?.toString();
+      final exId = row['exercise_id']?.toString();
+      if (id == null || parentId == null || exId == null) continue;
+      final remoteUpdated = parseTs(row['updated_at']) ?? DateTime.now().toUtc();
+      final local = localCustomExById[id];
+      if (local == null ||
+          (local.syncStatus == 'synced' &&
+              remoteUpdated.isAfter(local.updatedAt.toUtc()))) {
+        await db.upsertCustomWorkoutExercise(
+          LocalCustomWorkoutExercisesCompanion.insert(
+            id: id,
+            customWorkoutId: parentId,
+            userId: userId,
+            exerciseId: exId,
+            sortOrder: drift.Value((row['sort_order'] as num?)?.toInt() ?? 0),
+            targetSets: drift.Value((row['target_sets'] as num?)?.toInt() ?? 3),
+            targetReps: drift.Value((row['target_reps'] as num?)?.toInt() ?? 10),
+            roundSeconds: drift.Value(
+              (row['round_seconds'] as num?)?.toInt() ?? 180,
+            ),
+            restSeconds: drift.Value(
+              (row['rest_seconds'] as num?)?.toInt() ?? 90,
+            ),
+            updatedAt: drift.Value(remoteUpdated),
+            syncStatus: const drift.Value('synced'),
+          ),
+        );
+        pulled++;
+      }
+    }
+
+    return pulled;
+  }
+
+  static String _normalizeSavedMealSource(String raw) =>
+      raw == 'ai_estimate' ? 'vision_ai' : raw;
+
+  static String _normalizeMealLogSource(String raw) =>
+      raw == 'ai_estimate' ? 'vision_ai' : raw;
+
+  static String _formatSyncError(Object error, String table) {
+    if (error is PostgrestException) {
+      if (error.code == '42501') {
+        return 'Permission denied on $table (42501). Please sign in again or retry later.';
+      }
+      if (error.code == '22P02' || error.code == 'PGRST204') {
+        return 'Cloud sync schema mismatch on $table (${error.code}). Please update the app or retry later.';
+      }
+      return '${error.code ?? 'DB'}: ${error.message}';
+    }
+    if (error is AuthException) {
+      return error.message;
+    }
+    return error.toString();
   }
 
   static dynamic _tryDecodeJson(String raw) {
@@ -487,6 +995,7 @@ class SyncQueueState {
     this.consecutiveFailures = 0,
     this.lastSyncedAt,
     this.lastMessage,
+    this.lastError,
   });
 
   final SyncIndicatorStatus status;
@@ -494,6 +1003,7 @@ class SyncQueueState {
   final int consecutiveFailures;
   final DateTime? lastSyncedAt;
   final String? lastMessage;
+  final String? lastError;
 
   SyncQueueState copyWith({
     SyncIndicatorStatus? status,
@@ -501,6 +1011,8 @@ class SyncQueueState {
     int? consecutiveFailures,
     DateTime? lastSyncedAt,
     String? lastMessage,
+    String? lastError,
+    bool clearError = false,
   }) {
     return SyncQueueState(
       status: status ?? this.status,
@@ -508,6 +1020,7 @@ class SyncQueueState {
       consecutiveFailures: consecutiveFailures ?? this.consecutiveFailures,
       lastSyncedAt: lastSyncedAt ?? this.lastSyncedAt,
       lastMessage: lastMessage ?? this.lastMessage,
+      lastError: clearError ? null : (lastError ?? this.lastError),
     );
   }
 }
@@ -521,6 +1034,7 @@ class SyncQueueNotifier extends Notifier<SyncQueueState> {
   String? _lastMigratedUserId;
   DateTime? _lastSyncedAt;
   String? _lastMessage;
+  String? _lastError;
   int _consecutiveFailures = 0;
   bool _isSyncing = false;
 
@@ -563,10 +1077,11 @@ class SyncQueueNotifier extends Notifier<SyncQueueState> {
 
     return SyncQueueState(
       status: status,
-      pendingCount: pending,
+      pendingCount: hasCloudSession ? pending : 0,
       consecutiveFailures: _consecutiveFailures,
       lastSyncedAt: _lastSyncedAt,
       lastMessage: _lastMessage,
+      lastError: _lastError,
     );
   }
 
@@ -595,14 +1110,14 @@ class SyncQueueNotifier extends Notifier<SyncQueueState> {
       final db = ref.read(appDatabaseProvider);
       final remaining = await db.countPendingSyncRecords();
       _lastMessage = report.message;
+      _lastError = report.lastError;
 
       if (report.skippedOffline) {
         state = state.copyWith(
-          status: remaining > 0
-              ? SyncIndicatorStatus.pending
-              : SyncIndicatorStatus.offline,
-          pendingCount: remaining,
+          status: SyncIndicatorStatus.offline,
+          pendingCount: 0,
           lastMessage: report.message,
+          clearError: true,
         );
       } else if (report.failedCount > 0) {
         _consecutiveFailures += 1;
@@ -611,6 +1126,7 @@ class SyncQueueNotifier extends Notifier<SyncQueueState> {
           pendingCount: remaining,
           consecutiveFailures: _consecutiveFailures,
           lastMessage: report.message,
+          lastError: report.lastError,
         );
         if (scheduleRetryOnFailure) {
           _scheduleBackoffRetry(_consecutiveFailures);
@@ -627,6 +1143,7 @@ class SyncQueueNotifier extends Notifier<SyncQueueState> {
           consecutiveFailures: 0,
           lastSyncedAt: now,
           lastMessage: report.message,
+          clearError: true,
         );
       }
 

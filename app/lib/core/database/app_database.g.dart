@@ -74,6 +74,50 @@ class $CachedProfilesTable extends CachedProfiles
     type: DriftSqlType.double,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _ageMeta = const VerificationMeta('age');
+  @override
+  late final GeneratedColumn<int> age = GeneratedColumn<int>(
+    'age',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(26),
+  );
+  static const VerificationMeta _sexMeta = const VerificationMeta('sex');
+  @override
+  late final GeneratedColumn<String> sex = GeneratedColumn<String>(
+    'sex',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('male'),
+  );
+  static const VerificationMeta _activityLevelMeta = const VerificationMeta(
+    'activityLevel',
+  );
+  @override
+  late final GeneratedColumn<String> activityLevel = GeneratedColumn<String>(
+    'activity_level',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('moderate'),
+  );
+  static const VerificationMeta _goalModeMeta = const VerificationMeta(
+    'goalMode',
+  );
+  @override
+  late final GeneratedColumn<String> goalMode = GeneratedColumn<String>(
+    'goal_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('maintain'),
+  );
   static const VerificationMeta _primaryGoalMeta = const VerificationMeta(
     'primaryGoal',
   );
@@ -287,6 +331,10 @@ class $CachedProfilesTable extends CachedProfiles
     unitSystem,
     heightCm,
     weightKg,
+    age,
+    sex,
+    activityLevel,
+    goalMode,
     primaryGoal,
     secondaryGoalsJson,
     availableEquipmentJson,
@@ -353,6 +401,33 @@ class $CachedProfilesTable extends CachedProfiles
       context.handle(
         _weightKgMeta,
         weightKg.isAcceptableOrUnknown(data['weight_kg']!, _weightKgMeta),
+      );
+    }
+    if (data.containsKey('age')) {
+      context.handle(
+        _ageMeta,
+        age.isAcceptableOrUnknown(data['age']!, _ageMeta),
+      );
+    }
+    if (data.containsKey('sex')) {
+      context.handle(
+        _sexMeta,
+        sex.isAcceptableOrUnknown(data['sex']!, _sexMeta),
+      );
+    }
+    if (data.containsKey('activity_level')) {
+      context.handle(
+        _activityLevelMeta,
+        activityLevel.isAcceptableOrUnknown(
+          data['activity_level']!,
+          _activityLevelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('goal_mode')) {
+      context.handle(
+        _goalModeMeta,
+        goalMode.isAcceptableOrUnknown(data['goal_mode']!, _goalModeMeta),
       );
     }
     if (data.containsKey('primary_goal')) {
@@ -532,6 +607,22 @@ class $CachedProfilesTable extends CachedProfiles
         DriftSqlType.double,
         data['${effectivePrefix}weight_kg'],
       ),
+      age: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}age'],
+      )!,
+      sex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sex'],
+      )!,
+      activityLevel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}activity_level'],
+      )!,
+      goalMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}goal_mode'],
+      )!,
       primaryGoal: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}primary_goal'],
@@ -616,6 +707,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
   final String unitSystem;
   final double? heightCm;
   final double? weightKg;
+  final int age;
+  final String sex;
+  final String activityLevel;
+  final String goalMode;
   final String primaryGoal;
   final String secondaryGoalsJson;
   final String availableEquipmentJson;
@@ -640,6 +735,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
     required this.unitSystem,
     this.heightCm,
     this.weightKg,
+    required this.age,
+    required this.sex,
+    required this.activityLevel,
+    required this.goalMode,
     required this.primaryGoal,
     required this.secondaryGoalsJson,
     required this.availableEquipmentJson,
@@ -675,6 +774,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
     if (!nullToAbsent || weightKg != null) {
       map['weight_kg'] = Variable<double>(weightKg);
     }
+    map['age'] = Variable<int>(age);
+    map['sex'] = Variable<String>(sex);
+    map['activity_level'] = Variable<String>(activityLevel);
+    map['goal_mode'] = Variable<String>(goalMode);
     map['primary_goal'] = Variable<String>(primaryGoal);
     map['secondary_goals_json'] = Variable<String>(secondaryGoalsJson);
     map['available_equipment_json'] = Variable<String>(availableEquipmentJson);
@@ -721,6 +824,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
       weightKg: weightKg == null && nullToAbsent
           ? const Value.absent()
           : Value(weightKg),
+      age: Value(age),
+      sex: Value(sex),
+      activityLevel: Value(activityLevel),
+      goalMode: Value(goalMode),
       primaryGoal: Value(primaryGoal),
       secondaryGoalsJson: Value(secondaryGoalsJson),
       availableEquipmentJson: Value(availableEquipmentJson),
@@ -763,6 +870,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
       unitSystem: serializer.fromJson<String>(json['unitSystem']),
       heightCm: serializer.fromJson<double?>(json['heightCm']),
       weightKg: serializer.fromJson<double?>(json['weightKg']),
+      age: serializer.fromJson<int>(json['age']),
+      sex: serializer.fromJson<String>(json['sex']),
+      activityLevel: serializer.fromJson<String>(json['activityLevel']),
+      goalMode: serializer.fromJson<String>(json['goalMode']),
       primaryGoal: serializer.fromJson<String>(json['primaryGoal']),
       secondaryGoalsJson: serializer.fromJson<String>(
         json['secondaryGoalsJson'],
@@ -798,6 +909,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
       'unitSystem': serializer.toJson<String>(unitSystem),
       'heightCm': serializer.toJson<double?>(heightCm),
       'weightKg': serializer.toJson<double?>(weightKg),
+      'age': serializer.toJson<int>(age),
+      'sex': serializer.toJson<String>(sex),
+      'activityLevel': serializer.toJson<String>(activityLevel),
+      'goalMode': serializer.toJson<String>(goalMode),
       'primaryGoal': serializer.toJson<String>(primaryGoal),
       'secondaryGoalsJson': serializer.toJson<String>(secondaryGoalsJson),
       'availableEquipmentJson': serializer.toJson<String>(
@@ -827,6 +942,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
     String? unitSystem,
     Value<double?> heightCm = const Value.absent(),
     Value<double?> weightKg = const Value.absent(),
+    int? age,
+    String? sex,
+    String? activityLevel,
+    String? goalMode,
     String? primaryGoal,
     String? secondaryGoalsJson,
     String? availableEquipmentJson,
@@ -851,6 +970,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
     unitSystem: unitSystem ?? this.unitSystem,
     heightCm: heightCm.present ? heightCm.value : this.heightCm,
     weightKg: weightKg.present ? weightKg.value : this.weightKg,
+    age: age ?? this.age,
+    sex: sex ?? this.sex,
+    activityLevel: activityLevel ?? this.activityLevel,
+    goalMode: goalMode ?? this.goalMode,
     primaryGoal: primaryGoal ?? this.primaryGoal,
     secondaryGoalsJson: secondaryGoalsJson ?? this.secondaryGoalsJson,
     availableEquipmentJson:
@@ -888,6 +1011,12 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
           : this.unitSystem,
       heightCm: data.heightCm.present ? data.heightCm.value : this.heightCm,
       weightKg: data.weightKg.present ? data.weightKg.value : this.weightKg,
+      age: data.age.present ? data.age.value : this.age,
+      sex: data.sex.present ? data.sex.value : this.sex,
+      activityLevel: data.activityLevel.present
+          ? data.activityLevel.value
+          : this.activityLevel,
+      goalMode: data.goalMode.present ? data.goalMode.value : this.goalMode,
       primaryGoal: data.primaryGoal.present
           ? data.primaryGoal.value
           : this.primaryGoal,
@@ -947,6 +1076,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
           ..write('unitSystem: $unitSystem, ')
           ..write('heightCm: $heightCm, ')
           ..write('weightKg: $weightKg, ')
+          ..write('age: $age, ')
+          ..write('sex: $sex, ')
+          ..write('activityLevel: $activityLevel, ')
+          ..write('goalMode: $goalMode, ')
           ..write('primaryGoal: $primaryGoal, ')
           ..write('secondaryGoalsJson: $secondaryGoalsJson, ')
           ..write('availableEquipmentJson: $availableEquipmentJson, ')
@@ -976,6 +1109,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
     unitSystem,
     heightCm,
     weightKg,
+    age,
+    sex,
+    activityLevel,
+    goalMode,
     primaryGoal,
     secondaryGoalsJson,
     availableEquipmentJson,
@@ -1004,6 +1141,10 @@ class CachedProfile extends DataClass implements Insertable<CachedProfile> {
           other.unitSystem == this.unitSystem &&
           other.heightCm == this.heightCm &&
           other.weightKg == this.weightKg &&
+          other.age == this.age &&
+          other.sex == this.sex &&
+          other.activityLevel == this.activityLevel &&
+          other.goalMode == this.goalMode &&
           other.primaryGoal == this.primaryGoal &&
           other.secondaryGoalsJson == this.secondaryGoalsJson &&
           other.availableEquipmentJson == this.availableEquipmentJson &&
@@ -1030,6 +1171,10 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
   final Value<String> unitSystem;
   final Value<double?> heightCm;
   final Value<double?> weightKg;
+  final Value<int> age;
+  final Value<String> sex;
+  final Value<String> activityLevel;
+  final Value<String> goalMode;
   final Value<String> primaryGoal;
   final Value<String> secondaryGoalsJson;
   final Value<String> availableEquipmentJson;
@@ -1055,6 +1200,10 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
     this.unitSystem = const Value.absent(),
     this.heightCm = const Value.absent(),
     this.weightKg = const Value.absent(),
+    this.age = const Value.absent(),
+    this.sex = const Value.absent(),
+    this.activityLevel = const Value.absent(),
+    this.goalMode = const Value.absent(),
     this.primaryGoal = const Value.absent(),
     this.secondaryGoalsJson = const Value.absent(),
     this.availableEquipmentJson = const Value.absent(),
@@ -1081,6 +1230,10 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
     this.unitSystem = const Value.absent(),
     this.heightCm = const Value.absent(),
     this.weightKg = const Value.absent(),
+    this.age = const Value.absent(),
+    this.sex = const Value.absent(),
+    this.activityLevel = const Value.absent(),
+    this.goalMode = const Value.absent(),
     this.primaryGoal = const Value.absent(),
     this.secondaryGoalsJson = const Value.absent(),
     this.availableEquipmentJson = const Value.absent(),
@@ -1107,6 +1260,10 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
     Expression<String>? unitSystem,
     Expression<double>? heightCm,
     Expression<double>? weightKg,
+    Expression<int>? age,
+    Expression<String>? sex,
+    Expression<String>? activityLevel,
+    Expression<String>? goalMode,
     Expression<String>? primaryGoal,
     Expression<String>? secondaryGoalsJson,
     Expression<String>? availableEquipmentJson,
@@ -1133,6 +1290,10 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
       if (unitSystem != null) 'unit_system': unitSystem,
       if (heightCm != null) 'height_cm': heightCm,
       if (weightKg != null) 'weight_kg': weightKg,
+      if (age != null) 'age': age,
+      if (sex != null) 'sex': sex,
+      if (activityLevel != null) 'activity_level': activityLevel,
+      if (goalMode != null) 'goal_mode': goalMode,
       if (primaryGoal != null) 'primary_goal': primaryGoal,
       if (secondaryGoalsJson != null)
         'secondary_goals_json': secondaryGoalsJson,
@@ -1166,6 +1327,10 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
     Value<String>? unitSystem,
     Value<double?>? heightCm,
     Value<double?>? weightKg,
+    Value<int>? age,
+    Value<String>? sex,
+    Value<String>? activityLevel,
+    Value<String>? goalMode,
     Value<String>? primaryGoal,
     Value<String>? secondaryGoalsJson,
     Value<String>? availableEquipmentJson,
@@ -1192,6 +1357,10 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
       unitSystem: unitSystem ?? this.unitSystem,
       heightCm: heightCm ?? this.heightCm,
       weightKg: weightKg ?? this.weightKg,
+      age: age ?? this.age,
+      sex: sex ?? this.sex,
+      activityLevel: activityLevel ?? this.activityLevel,
+      goalMode: goalMode ?? this.goalMode,
       primaryGoal: primaryGoal ?? this.primaryGoal,
       secondaryGoalsJson: secondaryGoalsJson ?? this.secondaryGoalsJson,
       availableEquipmentJson:
@@ -1234,6 +1403,18 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
     }
     if (weightKg.present) {
       map['weight_kg'] = Variable<double>(weightKg.value);
+    }
+    if (age.present) {
+      map['age'] = Variable<int>(age.value);
+    }
+    if (sex.present) {
+      map['sex'] = Variable<String>(sex.value);
+    }
+    if (activityLevel.present) {
+      map['activity_level'] = Variable<String>(activityLevel.value);
+    }
+    if (goalMode.present) {
+      map['goal_mode'] = Variable<String>(goalMode.value);
     }
     if (primaryGoal.present) {
       map['primary_goal'] = Variable<String>(primaryGoal.value);
@@ -1303,6 +1484,10 @@ class CachedProfilesCompanion extends UpdateCompanion<CachedProfile> {
           ..write('unitSystem: $unitSystem, ')
           ..write('heightCm: $heightCm, ')
           ..write('weightKg: $weightKg, ')
+          ..write('age: $age, ')
+          ..write('sex: $sex, ')
+          ..write('activityLevel: $activityLevel, ')
+          ..write('goalMode: $goalMode, ')
           ..write('primaryGoal: $primaryGoal, ')
           ..write('secondaryGoalsJson: $secondaryGoalsJson, ')
           ..write('availableEquipmentJson: $availableEquipmentJson, ')
@@ -7511,6 +7696,1131 @@ class LocalWorkoutSetsCompanion extends UpdateCompanion<LocalWorkoutSet> {
   }
 }
 
+class $LocalCustomWorkoutsTable extends LocalCustomWorkouts
+    with TableInfo<$LocalCustomWorkoutsTable, LocalCustomWorkout> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalCustomWorkoutsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _disciplineMeta = const VerificationMeta(
+    'discipline',
+  );
+  @override
+  late final GeneratedColumn<String> discipline = GeneratedColumn<String>(
+    'discipline',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Athletic'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    title,
+    discipline,
+    notes,
+    updatedAt,
+    syncStatus,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_custom_workouts';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalCustomWorkout> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('discipline')) {
+      context.handle(
+        _disciplineMeta,
+        discipline.isAcceptableOrUnknown(data['discipline']!, _disciplineMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalCustomWorkout map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalCustomWorkout(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      discipline: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}discipline'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_status'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalCustomWorkoutsTable createAlias(String alias) {
+    return $LocalCustomWorkoutsTable(attachedDatabase, alias);
+  }
+}
+
+class LocalCustomWorkout extends DataClass
+    implements Insertable<LocalCustomWorkout> {
+  final String id;
+  final String userId;
+  final String title;
+  final String discipline;
+  final String? notes;
+  final DateTime updatedAt;
+  final String syncStatus;
+  const LocalCustomWorkout({
+    required this.id,
+    required this.userId,
+    required this.title,
+    required this.discipline,
+    this.notes,
+    required this.updatedAt,
+    required this.syncStatus,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['title'] = Variable<String>(title);
+    map['discipline'] = Variable<String>(discipline);
+    if (!nullToAbsent || notes != null) {
+      map['notes'] = Variable<String>(notes);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['sync_status'] = Variable<String>(syncStatus);
+    return map;
+  }
+
+  LocalCustomWorkoutsCompanion toCompanion(bool nullToAbsent) {
+    return LocalCustomWorkoutsCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      title: Value(title),
+      discipline: Value(discipline),
+      notes: notes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(notes),
+      updatedAt: Value(updatedAt),
+      syncStatus: Value(syncStatus),
+    );
+  }
+
+  factory LocalCustomWorkout.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalCustomWorkout(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      title: serializer.fromJson<String>(json['title']),
+      discipline: serializer.fromJson<String>(json['discipline']),
+      notes: serializer.fromJson<String?>(json['notes']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      syncStatus: serializer.fromJson<String>(json['syncStatus']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'title': serializer.toJson<String>(title),
+      'discipline': serializer.toJson<String>(discipline),
+      'notes': serializer.toJson<String?>(notes),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'syncStatus': serializer.toJson<String>(syncStatus),
+    };
+  }
+
+  LocalCustomWorkout copyWith({
+    String? id,
+    String? userId,
+    String? title,
+    String? discipline,
+    Value<String?> notes = const Value.absent(),
+    DateTime? updatedAt,
+    String? syncStatus,
+  }) => LocalCustomWorkout(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    title: title ?? this.title,
+    discipline: discipline ?? this.discipline,
+    notes: notes.present ? notes.value : this.notes,
+    updatedAt: updatedAt ?? this.updatedAt,
+    syncStatus: syncStatus ?? this.syncStatus,
+  );
+  LocalCustomWorkout copyWithCompanion(LocalCustomWorkoutsCompanion data) {
+    return LocalCustomWorkout(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      title: data.title.present ? data.title.value : this.title,
+      discipline: data.discipline.present
+          ? data.discipline.value
+          : this.discipline,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalCustomWorkout(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('title: $title, ')
+          ..write('discipline: $discipline, ')
+          ..write('notes: $notes, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncStatus: $syncStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(id, userId, title, discipline, notes, updatedAt, syncStatus);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalCustomWorkout &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.title == this.title &&
+          other.discipline == this.discipline &&
+          other.notes == this.notes &&
+          other.updatedAt == this.updatedAt &&
+          other.syncStatus == this.syncStatus);
+}
+
+class LocalCustomWorkoutsCompanion extends UpdateCompanion<LocalCustomWorkout> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> title;
+  final Value<String> discipline;
+  final Value<String?> notes;
+  final Value<DateTime> updatedAt;
+  final Value<String> syncStatus;
+  final Value<int> rowid;
+  const LocalCustomWorkoutsCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.discipline = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalCustomWorkoutsCompanion.insert({
+    required String id,
+    required String userId,
+    required String title,
+    this.discipline = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       userId = Value(userId),
+       title = Value(title);
+  static Insertable<LocalCustomWorkout> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? title,
+    Expression<String>? discipline,
+    Expression<String>? notes,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? syncStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (title != null) 'title': title,
+      if (discipline != null) 'discipline': discipline,
+      if (notes != null) 'notes': notes,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalCustomWorkoutsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? title,
+    Value<String>? discipline,
+    Value<String?>? notes,
+    Value<DateTime>? updatedAt,
+    Value<String>? syncStatus,
+    Value<int>? rowid,
+  }) {
+    return LocalCustomWorkoutsCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      title: title ?? this.title,
+      discipline: discipline ?? this.discipline,
+      notes: notes ?? this.notes,
+      updatedAt: updatedAt ?? this.updatedAt,
+      syncStatus: syncStatus ?? this.syncStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (discipline.present) {
+      map['discipline'] = Variable<String>(discipline.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>(syncStatus.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalCustomWorkoutsCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('title: $title, ')
+          ..write('discipline: $discipline, ')
+          ..write('notes: $notes, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LocalCustomWorkoutExercisesTable extends LocalCustomWorkoutExercises
+    with
+        TableInfo<
+          $LocalCustomWorkoutExercisesTable,
+          LocalCustomWorkoutExercise
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LocalCustomWorkoutExercisesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _customWorkoutIdMeta = const VerificationMeta(
+    'customWorkoutId',
+  );
+  @override
+  late final GeneratedColumn<String> customWorkoutId = GeneratedColumn<String>(
+    'custom_workout_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _exerciseIdMeta = const VerificationMeta(
+    'exerciseId',
+  );
+  @override
+  late final GeneratedColumn<String> exerciseId = GeneratedColumn<String>(
+    'exercise_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _targetSetsMeta = const VerificationMeta(
+    'targetSets',
+  );
+  @override
+  late final GeneratedColumn<int> targetSets = GeneratedColumn<int>(
+    'target_sets',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(3),
+  );
+  static const VerificationMeta _targetRepsMeta = const VerificationMeta(
+    'targetReps',
+  );
+  @override
+  late final GeneratedColumn<int> targetReps = GeneratedColumn<int>(
+    'target_reps',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(10),
+  );
+  static const VerificationMeta _roundSecondsMeta = const VerificationMeta(
+    'roundSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> roundSeconds = GeneratedColumn<int>(
+    'round_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(180),
+  );
+  static const VerificationMeta _restSecondsMeta = const VerificationMeta(
+    'restSeconds',
+  );
+  @override
+  late final GeneratedColumn<int> restSeconds = GeneratedColumn<int>(
+    'rest_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(90),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _syncStatusMeta = const VerificationMeta(
+    'syncStatus',
+  );
+  @override
+  late final GeneratedColumn<String> syncStatus = GeneratedColumn<String>(
+    'sync_status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    customWorkoutId,
+    userId,
+    exerciseId,
+    sortOrder,
+    targetSets,
+    targetReps,
+    roundSeconds,
+    restSeconds,
+    updatedAt,
+    syncStatus,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'local_custom_workout_exercises';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LocalCustomWorkoutExercise> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('custom_workout_id')) {
+      context.handle(
+        _customWorkoutIdMeta,
+        customWorkoutId.isAcceptableOrUnknown(
+          data['custom_workout_id']!,
+          _customWorkoutIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_customWorkoutIdMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_userIdMeta);
+    }
+    if (data.containsKey('exercise_id')) {
+      context.handle(
+        _exerciseIdMeta,
+        exerciseId.isAcceptableOrUnknown(data['exercise_id']!, _exerciseIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_exerciseIdMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('target_sets')) {
+      context.handle(
+        _targetSetsMeta,
+        targetSets.isAcceptableOrUnknown(data['target_sets']!, _targetSetsMeta),
+      );
+    }
+    if (data.containsKey('target_reps')) {
+      context.handle(
+        _targetRepsMeta,
+        targetReps.isAcceptableOrUnknown(data['target_reps']!, _targetRepsMeta),
+      );
+    }
+    if (data.containsKey('round_seconds')) {
+      context.handle(
+        _roundSecondsMeta,
+        roundSeconds.isAcceptableOrUnknown(
+          data['round_seconds']!,
+          _roundSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('rest_seconds')) {
+      context.handle(
+        _restSecondsMeta,
+        restSeconds.isAcceptableOrUnknown(
+          data['rest_seconds']!,
+          _restSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    if (data.containsKey('sync_status')) {
+      context.handle(
+        _syncStatusMeta,
+        syncStatus.isAcceptableOrUnknown(data['sync_status']!, _syncStatusMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LocalCustomWorkoutExercise map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LocalCustomWorkoutExercise(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      customWorkoutId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_workout_id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      exerciseId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}exercise_id'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      targetSets: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_sets'],
+      )!,
+      targetReps: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}target_reps'],
+      )!,
+      roundSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}round_seconds'],
+      )!,
+      restSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rest_seconds'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+      syncStatus: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}sync_status'],
+      )!,
+    );
+  }
+
+  @override
+  $LocalCustomWorkoutExercisesTable createAlias(String alias) {
+    return $LocalCustomWorkoutExercisesTable(attachedDatabase, alias);
+  }
+}
+
+class LocalCustomWorkoutExercise extends DataClass
+    implements Insertable<LocalCustomWorkoutExercise> {
+  final String id;
+  final String customWorkoutId;
+  final String userId;
+  final String exerciseId;
+  final int sortOrder;
+  final int targetSets;
+  final int targetReps;
+  final int roundSeconds;
+  final int restSeconds;
+  final DateTime updatedAt;
+  final String syncStatus;
+  const LocalCustomWorkoutExercise({
+    required this.id,
+    required this.customWorkoutId,
+    required this.userId,
+    required this.exerciseId,
+    required this.sortOrder,
+    required this.targetSets,
+    required this.targetReps,
+    required this.roundSeconds,
+    required this.restSeconds,
+    required this.updatedAt,
+    required this.syncStatus,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['custom_workout_id'] = Variable<String>(customWorkoutId);
+    map['user_id'] = Variable<String>(userId);
+    map['exercise_id'] = Variable<String>(exerciseId);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['target_sets'] = Variable<int>(targetSets);
+    map['target_reps'] = Variable<int>(targetReps);
+    map['round_seconds'] = Variable<int>(roundSeconds);
+    map['rest_seconds'] = Variable<int>(restSeconds);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    map['sync_status'] = Variable<String>(syncStatus);
+    return map;
+  }
+
+  LocalCustomWorkoutExercisesCompanion toCompanion(bool nullToAbsent) {
+    return LocalCustomWorkoutExercisesCompanion(
+      id: Value(id),
+      customWorkoutId: Value(customWorkoutId),
+      userId: Value(userId),
+      exerciseId: Value(exerciseId),
+      sortOrder: Value(sortOrder),
+      targetSets: Value(targetSets),
+      targetReps: Value(targetReps),
+      roundSeconds: Value(roundSeconds),
+      restSeconds: Value(restSeconds),
+      updatedAt: Value(updatedAt),
+      syncStatus: Value(syncStatus),
+    );
+  }
+
+  factory LocalCustomWorkoutExercise.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LocalCustomWorkoutExercise(
+      id: serializer.fromJson<String>(json['id']),
+      customWorkoutId: serializer.fromJson<String>(json['customWorkoutId']),
+      userId: serializer.fromJson<String>(json['userId']),
+      exerciseId: serializer.fromJson<String>(json['exerciseId']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      targetSets: serializer.fromJson<int>(json['targetSets']),
+      targetReps: serializer.fromJson<int>(json['targetReps']),
+      roundSeconds: serializer.fromJson<int>(json['roundSeconds']),
+      restSeconds: serializer.fromJson<int>(json['restSeconds']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+      syncStatus: serializer.fromJson<String>(json['syncStatus']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'customWorkoutId': serializer.toJson<String>(customWorkoutId),
+      'userId': serializer.toJson<String>(userId),
+      'exerciseId': serializer.toJson<String>(exerciseId),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'targetSets': serializer.toJson<int>(targetSets),
+      'targetReps': serializer.toJson<int>(targetReps),
+      'roundSeconds': serializer.toJson<int>(roundSeconds),
+      'restSeconds': serializer.toJson<int>(restSeconds),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+      'syncStatus': serializer.toJson<String>(syncStatus),
+    };
+  }
+
+  LocalCustomWorkoutExercise copyWith({
+    String? id,
+    String? customWorkoutId,
+    String? userId,
+    String? exerciseId,
+    int? sortOrder,
+    int? targetSets,
+    int? targetReps,
+    int? roundSeconds,
+    int? restSeconds,
+    DateTime? updatedAt,
+    String? syncStatus,
+  }) => LocalCustomWorkoutExercise(
+    id: id ?? this.id,
+    customWorkoutId: customWorkoutId ?? this.customWorkoutId,
+    userId: userId ?? this.userId,
+    exerciseId: exerciseId ?? this.exerciseId,
+    sortOrder: sortOrder ?? this.sortOrder,
+    targetSets: targetSets ?? this.targetSets,
+    targetReps: targetReps ?? this.targetReps,
+    roundSeconds: roundSeconds ?? this.roundSeconds,
+    restSeconds: restSeconds ?? this.restSeconds,
+    updatedAt: updatedAt ?? this.updatedAt,
+    syncStatus: syncStatus ?? this.syncStatus,
+  );
+  LocalCustomWorkoutExercise copyWithCompanion(
+    LocalCustomWorkoutExercisesCompanion data,
+  ) {
+    return LocalCustomWorkoutExercise(
+      id: data.id.present ? data.id.value : this.id,
+      customWorkoutId: data.customWorkoutId.present
+          ? data.customWorkoutId.value
+          : this.customWorkoutId,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      exerciseId: data.exerciseId.present
+          ? data.exerciseId.value
+          : this.exerciseId,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      targetSets: data.targetSets.present
+          ? data.targetSets.value
+          : this.targetSets,
+      targetReps: data.targetReps.present
+          ? data.targetReps.value
+          : this.targetReps,
+      roundSeconds: data.roundSeconds.present
+          ? data.roundSeconds.value
+          : this.roundSeconds,
+      restSeconds: data.restSeconds.present
+          ? data.restSeconds.value
+          : this.restSeconds,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+      syncStatus: data.syncStatus.present
+          ? data.syncStatus.value
+          : this.syncStatus,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalCustomWorkoutExercise(')
+          ..write('id: $id, ')
+          ..write('customWorkoutId: $customWorkoutId, ')
+          ..write('userId: $userId, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('targetSets: $targetSets, ')
+          ..write('targetReps: $targetReps, ')
+          ..write('roundSeconds: $roundSeconds, ')
+          ..write('restSeconds: $restSeconds, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncStatus: $syncStatus')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    customWorkoutId,
+    userId,
+    exerciseId,
+    sortOrder,
+    targetSets,
+    targetReps,
+    roundSeconds,
+    restSeconds,
+    updatedAt,
+    syncStatus,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LocalCustomWorkoutExercise &&
+          other.id == this.id &&
+          other.customWorkoutId == this.customWorkoutId &&
+          other.userId == this.userId &&
+          other.exerciseId == this.exerciseId &&
+          other.sortOrder == this.sortOrder &&
+          other.targetSets == this.targetSets &&
+          other.targetReps == this.targetReps &&
+          other.roundSeconds == this.roundSeconds &&
+          other.restSeconds == this.restSeconds &&
+          other.updatedAt == this.updatedAt &&
+          other.syncStatus == this.syncStatus);
+}
+
+class LocalCustomWorkoutExercisesCompanion
+    extends UpdateCompanion<LocalCustomWorkoutExercise> {
+  final Value<String> id;
+  final Value<String> customWorkoutId;
+  final Value<String> userId;
+  final Value<String> exerciseId;
+  final Value<int> sortOrder;
+  final Value<int> targetSets;
+  final Value<int> targetReps;
+  final Value<int> roundSeconds;
+  final Value<int> restSeconds;
+  final Value<DateTime> updatedAt;
+  final Value<String> syncStatus;
+  final Value<int> rowid;
+  const LocalCustomWorkoutExercisesCompanion({
+    this.id = const Value.absent(),
+    this.customWorkoutId = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.exerciseId = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.targetSets = const Value.absent(),
+    this.targetReps = const Value.absent(),
+    this.roundSeconds = const Value.absent(),
+    this.restSeconds = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LocalCustomWorkoutExercisesCompanion.insert({
+    required String id,
+    required String customWorkoutId,
+    required String userId,
+    required String exerciseId,
+    this.sortOrder = const Value.absent(),
+    this.targetSets = const Value.absent(),
+    this.targetReps = const Value.absent(),
+    this.roundSeconds = const Value.absent(),
+    this.restSeconds = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.syncStatus = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       customWorkoutId = Value(customWorkoutId),
+       userId = Value(userId),
+       exerciseId = Value(exerciseId);
+  static Insertable<LocalCustomWorkoutExercise> custom({
+    Expression<String>? id,
+    Expression<String>? customWorkoutId,
+    Expression<String>? userId,
+    Expression<String>? exerciseId,
+    Expression<int>? sortOrder,
+    Expression<int>? targetSets,
+    Expression<int>? targetReps,
+    Expression<int>? roundSeconds,
+    Expression<int>? restSeconds,
+    Expression<DateTime>? updatedAt,
+    Expression<String>? syncStatus,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (customWorkoutId != null) 'custom_workout_id': customWorkoutId,
+      if (userId != null) 'user_id': userId,
+      if (exerciseId != null) 'exercise_id': exerciseId,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (targetSets != null) 'target_sets': targetSets,
+      if (targetReps != null) 'target_reps': targetReps,
+      if (roundSeconds != null) 'round_seconds': roundSeconds,
+      if (restSeconds != null) 'rest_seconds': restSeconds,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (syncStatus != null) 'sync_status': syncStatus,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LocalCustomWorkoutExercisesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? customWorkoutId,
+    Value<String>? userId,
+    Value<String>? exerciseId,
+    Value<int>? sortOrder,
+    Value<int>? targetSets,
+    Value<int>? targetReps,
+    Value<int>? roundSeconds,
+    Value<int>? restSeconds,
+    Value<DateTime>? updatedAt,
+    Value<String>? syncStatus,
+    Value<int>? rowid,
+  }) {
+    return LocalCustomWorkoutExercisesCompanion(
+      id: id ?? this.id,
+      customWorkoutId: customWorkoutId ?? this.customWorkoutId,
+      userId: userId ?? this.userId,
+      exerciseId: exerciseId ?? this.exerciseId,
+      sortOrder: sortOrder ?? this.sortOrder,
+      targetSets: targetSets ?? this.targetSets,
+      targetReps: targetReps ?? this.targetReps,
+      roundSeconds: roundSeconds ?? this.roundSeconds,
+      restSeconds: restSeconds ?? this.restSeconds,
+      updatedAt: updatedAt ?? this.updatedAt,
+      syncStatus: syncStatus ?? this.syncStatus,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (customWorkoutId.present) {
+      map['custom_workout_id'] = Variable<String>(customWorkoutId.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (exerciseId.present) {
+      map['exercise_id'] = Variable<String>(exerciseId.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (targetSets.present) {
+      map['target_sets'] = Variable<int>(targetSets.value);
+    }
+    if (targetReps.present) {
+      map['target_reps'] = Variable<int>(targetReps.value);
+    }
+    if (roundSeconds.present) {
+      map['round_seconds'] = Variable<int>(roundSeconds.value);
+    }
+    if (restSeconds.present) {
+      map['rest_seconds'] = Variable<int>(restSeconds.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (syncStatus.present) {
+      map['sync_status'] = Variable<String>(syncStatus.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LocalCustomWorkoutExercisesCompanion(')
+          ..write('id: $id, ')
+          ..write('customWorkoutId: $customWorkoutId, ')
+          ..write('userId: $userId, ')
+          ..write('exerciseId: $exerciseId, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('targetSets: $targetSets, ')
+          ..write('targetReps: $targetReps, ')
+          ..write('roundSeconds: $roundSeconds, ')
+          ..write('restSeconds: $restSeconds, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('syncStatus: $syncStatus, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $LocalSavedMealsTable extends LocalSavedMeals
     with TableInfo<$LocalSavedMealsTable, LocalSavedMeal> {
   @override
@@ -9916,6 +11226,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $LocalWorkoutSetsTable localWorkoutSets = $LocalWorkoutSetsTable(
     this,
   );
+  late final $LocalCustomWorkoutsTable localCustomWorkouts =
+      $LocalCustomWorkoutsTable(this);
+  late final $LocalCustomWorkoutExercisesTable localCustomWorkoutExercises =
+      $LocalCustomWorkoutExercisesTable(this);
   late final $LocalSavedMealsTable localSavedMeals = $LocalSavedMealsTable(
     this,
   );
@@ -9936,6 +11250,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     localUserSkillProgress,
     localWorkouts,
     localWorkoutSets,
+    localCustomWorkouts,
+    localCustomWorkoutExercises,
     localSavedMeals,
     localMealLogs,
     localPreferences,
@@ -9950,6 +11266,10 @@ typedef $$CachedProfilesTableCreateCompanionBuilder =
       Value<String> unitSystem,
       Value<double?> heightCm,
       Value<double?> weightKg,
+      Value<int> age,
+      Value<String> sex,
+      Value<String> activityLevel,
+      Value<String> goalMode,
       Value<String> primaryGoal,
       Value<String> secondaryGoalsJson,
       Value<String> availableEquipmentJson,
@@ -9977,6 +11297,10 @@ typedef $$CachedProfilesTableUpdateCompanionBuilder =
       Value<String> unitSystem,
       Value<double?> heightCm,
       Value<double?> weightKg,
+      Value<int> age,
+      Value<String> sex,
+      Value<String> activityLevel,
+      Value<String> goalMode,
       Value<String> primaryGoal,
       Value<String> secondaryGoalsJson,
       Value<String> availableEquipmentJson,
@@ -10033,6 +11357,26 @@ class $$CachedProfilesTableFilterComposer
 
   ColumnFilters<double> get weightKg => $composableBuilder(
     column: $table.weightKg,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get age => $composableBuilder(
+    column: $table.age,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sex => $composableBuilder(
+    column: $table.sex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activityLevel => $composableBuilder(
+    column: $table.activityLevel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get goalMode => $composableBuilder(
+    column: $table.goalMode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -10161,6 +11505,26 @@ class $$CachedProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get age => $composableBuilder(
+    column: $table.age,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sex => $composableBuilder(
+    column: $table.sex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get activityLevel => $composableBuilder(
+    column: $table.activityLevel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get goalMode => $composableBuilder(
+    column: $table.goalMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get primaryGoal => $composableBuilder(
     column: $table.primaryGoal,
     builder: (column) => ColumnOrderings(column),
@@ -10277,6 +11641,20 @@ class $$CachedProfilesTableAnnotationComposer
 
   GeneratedColumn<double> get weightKg =>
       $composableBuilder(column: $table.weightKg, builder: (column) => column);
+
+  GeneratedColumn<int> get age =>
+      $composableBuilder(column: $table.age, builder: (column) => column);
+
+  GeneratedColumn<String> get sex =>
+      $composableBuilder(column: $table.sex, builder: (column) => column);
+
+  GeneratedColumn<String> get activityLevel => $composableBuilder(
+    column: $table.activityLevel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get goalMode =>
+      $composableBuilder(column: $table.goalMode, builder: (column) => column);
 
   GeneratedColumn<String> get primaryGoal => $composableBuilder(
     column: $table.primaryGoal,
@@ -10399,6 +11777,10 @@ class $$CachedProfilesTableTableManager
                 Value<String> unitSystem = const Value.absent(),
                 Value<double?> heightCm = const Value.absent(),
                 Value<double?> weightKg = const Value.absent(),
+                Value<int> age = const Value.absent(),
+                Value<String> sex = const Value.absent(),
+                Value<String> activityLevel = const Value.absent(),
+                Value<String> goalMode = const Value.absent(),
                 Value<String> primaryGoal = const Value.absent(),
                 Value<String> secondaryGoalsJson = const Value.absent(),
                 Value<String> availableEquipmentJson = const Value.absent(),
@@ -10424,6 +11806,10 @@ class $$CachedProfilesTableTableManager
                 unitSystem: unitSystem,
                 heightCm: heightCm,
                 weightKg: weightKg,
+                age: age,
+                sex: sex,
+                activityLevel: activityLevel,
+                goalMode: goalMode,
                 primaryGoal: primaryGoal,
                 secondaryGoalsJson: secondaryGoalsJson,
                 availableEquipmentJson: availableEquipmentJson,
@@ -10451,6 +11837,10 @@ class $$CachedProfilesTableTableManager
                 Value<String> unitSystem = const Value.absent(),
                 Value<double?> heightCm = const Value.absent(),
                 Value<double?> weightKg = const Value.absent(),
+                Value<int> age = const Value.absent(),
+                Value<String> sex = const Value.absent(),
+                Value<String> activityLevel = const Value.absent(),
+                Value<String> goalMode = const Value.absent(),
                 Value<String> primaryGoal = const Value.absent(),
                 Value<String> secondaryGoalsJson = const Value.absent(),
                 Value<String> availableEquipmentJson = const Value.absent(),
@@ -10476,6 +11866,10 @@ class $$CachedProfilesTableTableManager
                 unitSystem: unitSystem,
                 heightCm: heightCm,
                 weightKg: weightKg,
+                age: age,
+                sex: sex,
+                activityLevel: activityLevel,
+                goalMode: goalMode,
                 primaryGoal: primaryGoal,
                 secondaryGoalsJson: secondaryGoalsJson,
                 availableEquipmentJson: availableEquipmentJson,
@@ -13532,6 +14926,634 @@ typedef $$LocalWorkoutSetsTableProcessedTableManager =
       LocalWorkoutSet,
       PrefetchHooks Function()
     >;
+typedef $$LocalCustomWorkoutsTableCreateCompanionBuilder =
+    LocalCustomWorkoutsCompanion Function({
+      required String id,
+      required String userId,
+      required String title,
+      Value<String> discipline,
+      Value<String?> notes,
+      Value<DateTime> updatedAt,
+      Value<String> syncStatus,
+      Value<int> rowid,
+    });
+typedef $$LocalCustomWorkoutsTableUpdateCompanionBuilder =
+    LocalCustomWorkoutsCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> title,
+      Value<String> discipline,
+      Value<String?> notes,
+      Value<DateTime> updatedAt,
+      Value<String> syncStatus,
+      Value<int> rowid,
+    });
+
+class $$LocalCustomWorkoutsTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalCustomWorkoutsTable> {
+  $$LocalCustomWorkoutsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get discipline => $composableBuilder(
+    column: $table.discipline,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalCustomWorkoutsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalCustomWorkoutsTable> {
+  $$LocalCustomWorkoutsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get discipline => $composableBuilder(
+    column: $table.discipline,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalCustomWorkoutsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalCustomWorkoutsTable> {
+  $$LocalCustomWorkoutsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get discipline => $composableBuilder(
+    column: $table.discipline,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+}
+
+class $$LocalCustomWorkoutsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalCustomWorkoutsTable,
+          LocalCustomWorkout,
+          $$LocalCustomWorkoutsTableFilterComposer,
+          $$LocalCustomWorkoutsTableOrderingComposer,
+          $$LocalCustomWorkoutsTableAnnotationComposer,
+          $$LocalCustomWorkoutsTableCreateCompanionBuilder,
+          $$LocalCustomWorkoutsTableUpdateCompanionBuilder,
+          (
+            LocalCustomWorkout,
+            BaseReferences<
+              _$AppDatabase,
+              $LocalCustomWorkoutsTable,
+              LocalCustomWorkout
+            >,
+          ),
+          LocalCustomWorkout,
+          PrefetchHooks Function()
+        > {
+  $$LocalCustomWorkoutsTableTableManager(
+    _$AppDatabase db,
+    $LocalCustomWorkoutsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalCustomWorkoutsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LocalCustomWorkoutsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$LocalCustomWorkoutsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> discipline = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> syncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalCustomWorkoutsCompanion(
+                id: id,
+                userId: userId,
+                title: title,
+                discipline: discipline,
+                notes: notes,
+                updatedAt: updatedAt,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String userId,
+                required String title,
+                Value<String> discipline = const Value.absent(),
+                Value<String?> notes = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> syncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalCustomWorkoutsCompanion.insert(
+                id: id,
+                userId: userId,
+                title: title,
+                discipline: discipline,
+                notes: notes,
+                updatedAt: updatedAt,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LocalCustomWorkoutsTable, LocalCustomWorkout>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LocalCustomWorkoutsTable,
+                    LocalCustomWorkout
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalCustomWorkoutsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalCustomWorkoutsTable,
+      LocalCustomWorkout,
+      $$LocalCustomWorkoutsTableFilterComposer,
+      $$LocalCustomWorkoutsTableOrderingComposer,
+      $$LocalCustomWorkoutsTableAnnotationComposer,
+      $$LocalCustomWorkoutsTableCreateCompanionBuilder,
+      $$LocalCustomWorkoutsTableUpdateCompanionBuilder,
+      (
+        LocalCustomWorkout,
+        BaseReferences<
+          _$AppDatabase,
+          $LocalCustomWorkoutsTable,
+          LocalCustomWorkout
+        >,
+      ),
+      LocalCustomWorkout,
+      PrefetchHooks Function()
+    >;
+typedef $$LocalCustomWorkoutExercisesTableCreateCompanionBuilder =
+    LocalCustomWorkoutExercisesCompanion Function({
+      required String id,
+      required String customWorkoutId,
+      required String userId,
+      required String exerciseId,
+      Value<int> sortOrder,
+      Value<int> targetSets,
+      Value<int> targetReps,
+      Value<int> roundSeconds,
+      Value<int> restSeconds,
+      Value<DateTime> updatedAt,
+      Value<String> syncStatus,
+      Value<int> rowid,
+    });
+typedef $$LocalCustomWorkoutExercisesTableUpdateCompanionBuilder =
+    LocalCustomWorkoutExercisesCompanion Function({
+      Value<String> id,
+      Value<String> customWorkoutId,
+      Value<String> userId,
+      Value<String> exerciseId,
+      Value<int> sortOrder,
+      Value<int> targetSets,
+      Value<int> targetReps,
+      Value<int> roundSeconds,
+      Value<int> restSeconds,
+      Value<DateTime> updatedAt,
+      Value<String> syncStatus,
+      Value<int> rowid,
+    });
+
+class $$LocalCustomWorkoutExercisesTableFilterComposer
+    extends Composer<_$AppDatabase, $LocalCustomWorkoutExercisesTable> {
+  $$LocalCustomWorkoutExercisesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customWorkoutId => $composableBuilder(
+    column: $table.customWorkoutId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetSets => $composableBuilder(
+    column: $table.targetSets,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get targetReps => $composableBuilder(
+    column: $table.targetReps,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get roundSeconds => $composableBuilder(
+    column: $table.roundSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get restSeconds => $composableBuilder(
+    column: $table.restSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LocalCustomWorkoutExercisesTableOrderingComposer
+    extends Composer<_$AppDatabase, $LocalCustomWorkoutExercisesTable> {
+  $$LocalCustomWorkoutExercisesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customWorkoutId => $composableBuilder(
+    column: $table.customWorkoutId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetSets => $composableBuilder(
+    column: $table.targetSets,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get targetReps => $composableBuilder(
+    column: $table.targetReps,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get roundSeconds => $composableBuilder(
+    column: $table.roundSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get restSeconds => $composableBuilder(
+    column: $table.restSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LocalCustomWorkoutExercisesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LocalCustomWorkoutExercisesTable> {
+  $$LocalCustomWorkoutExercisesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get customWorkoutId => $composableBuilder(
+    column: $table.customWorkoutId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get exerciseId => $composableBuilder(
+    column: $table.exerciseId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get targetSets => $composableBuilder(
+    column: $table.targetSets,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get targetReps => $composableBuilder(
+    column: $table.targetReps,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get roundSeconds => $composableBuilder(
+    column: $table.roundSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get restSeconds => $composableBuilder(
+    column: $table.restSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get syncStatus => $composableBuilder(
+    column: $table.syncStatus,
+    builder: (column) => column,
+  );
+}
+
+class $$LocalCustomWorkoutExercisesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LocalCustomWorkoutExercisesTable,
+          LocalCustomWorkoutExercise,
+          $$LocalCustomWorkoutExercisesTableFilterComposer,
+          $$LocalCustomWorkoutExercisesTableOrderingComposer,
+          $$LocalCustomWorkoutExercisesTableAnnotationComposer,
+          $$LocalCustomWorkoutExercisesTableCreateCompanionBuilder,
+          $$LocalCustomWorkoutExercisesTableUpdateCompanionBuilder,
+          (
+            LocalCustomWorkoutExercise,
+            BaseReferences<
+              _$AppDatabase,
+              $LocalCustomWorkoutExercisesTable,
+              LocalCustomWorkoutExercise
+            >,
+          ),
+          LocalCustomWorkoutExercise,
+          PrefetchHooks Function()
+        > {
+  $$LocalCustomWorkoutExercisesTableTableManager(
+    _$AppDatabase db,
+    $LocalCustomWorkoutExercisesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LocalCustomWorkoutExercisesTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$LocalCustomWorkoutExercisesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$LocalCustomWorkoutExercisesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> customWorkoutId = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> exerciseId = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> targetSets = const Value.absent(),
+                Value<int> targetReps = const Value.absent(),
+                Value<int> roundSeconds = const Value.absent(),
+                Value<int> restSeconds = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> syncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalCustomWorkoutExercisesCompanion(
+                id: id,
+                customWorkoutId: customWorkoutId,
+                userId: userId,
+                exerciseId: exerciseId,
+                sortOrder: sortOrder,
+                targetSets: targetSets,
+                targetReps: targetReps,
+                roundSeconds: roundSeconds,
+                restSeconds: restSeconds,
+                updatedAt: updatedAt,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String customWorkoutId,
+                required String userId,
+                required String exerciseId,
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> targetSets = const Value.absent(),
+                Value<int> targetReps = const Value.absent(),
+                Value<int> roundSeconds = const Value.absent(),
+                Value<int> restSeconds = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<String> syncStatus = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LocalCustomWorkoutExercisesCompanion.insert(
+                id: id,
+                customWorkoutId: customWorkoutId,
+                userId: userId,
+                exerciseId: exerciseId,
+                sortOrder: sortOrder,
+                targetSets: targetSets,
+                targetReps: targetReps,
+                roundSeconds: roundSeconds,
+                restSeconds: restSeconds,
+                updatedAt: updatedAt,
+                syncStatus: syncStatus,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $LocalCustomWorkoutExercisesTable,
+                    LocalCustomWorkoutExercise
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LocalCustomWorkoutExercisesTable,
+                    LocalCustomWorkoutExercise
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LocalCustomWorkoutExercisesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LocalCustomWorkoutExercisesTable,
+      LocalCustomWorkoutExercise,
+      $$LocalCustomWorkoutExercisesTableFilterComposer,
+      $$LocalCustomWorkoutExercisesTableOrderingComposer,
+      $$LocalCustomWorkoutExercisesTableAnnotationComposer,
+      $$LocalCustomWorkoutExercisesTableCreateCompanionBuilder,
+      $$LocalCustomWorkoutExercisesTableUpdateCompanionBuilder,
+      (
+        LocalCustomWorkoutExercise,
+        BaseReferences<
+          _$AppDatabase,
+          $LocalCustomWorkoutExercisesTable,
+          LocalCustomWorkoutExercise
+        >,
+      ),
+      LocalCustomWorkoutExercise,
+      PrefetchHooks Function()
+    >;
 typedef $$LocalSavedMealsTableCreateCompanionBuilder =
     LocalSavedMealsCompanion Function({
       required String id,
@@ -14729,6 +16751,14 @@ class $AppDatabaseManager {
       $$LocalWorkoutsTableTableManager(_db, _db.localWorkouts);
   $$LocalWorkoutSetsTableTableManager get localWorkoutSets =>
       $$LocalWorkoutSetsTableTableManager(_db, _db.localWorkoutSets);
+  $$LocalCustomWorkoutsTableTableManager get localCustomWorkouts =>
+      $$LocalCustomWorkoutsTableTableManager(_db, _db.localCustomWorkouts);
+  $$LocalCustomWorkoutExercisesTableTableManager
+  get localCustomWorkoutExercises =>
+      $$LocalCustomWorkoutExercisesTableTableManager(
+        _db,
+        _db.localCustomWorkoutExercises,
+      );
   $$LocalSavedMealsTableTableManager get localSavedMeals =>
       $$LocalSavedMealsTableTableManager(_db, _db.localSavedMeals);
   $$LocalMealLogsTableTableManager get localMealLogs =>

@@ -116,7 +116,7 @@ class _CustomFoodSheetState extends State<CustomFoodSheet> {
             children: [
               Row(
                 children: [
-                  const SignalTag(label: 'Custom Food · Offline Ready'),
+                  const SignalTag(label: 'Custom Food · Saved'),
                   const Spacer(),
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),

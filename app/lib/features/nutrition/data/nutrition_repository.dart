@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../core/utils/id_generator.dart';
 import '../../auth/auth_repository.dart';
 import '../domain/nutrition_models.dart';
+import 'food_directory_catalog.dart';
 
 /// Injectable Edge Function invoker allowing deterministic tests of
 /// unrecognized barcodes, blurry meal photos, HTTP 429 rate limits, and
@@ -71,32 +72,9 @@ class NutritionRepository {
       }
     }
 
-    // Offline local mode deterministic barcode catalog
-    return _offlineBarcodes[cleaned] ??
-        FoodLookupItem(
-          externalId: cleaned,
-          name: 'Athletic Protein Bar',
-          brand: 'Offline Barcode #$cleaned',
-          barcode: cleaned,
-          source: FoodSource.openFoodFacts,
-          servingSizeG: 60,
-          servingLabel: '1 bar (60g)',
-          defaultBasis: 'per_serving',
-          per100g: const MacroValues(
-            calories: 367,
-            proteinG: 33.3,
-            carbsG: 35.0,
-            fatG: 11.7,
-            fiberG: 10.0,
-          ),
-          perServing: const MacroValues(
-            calories: 220,
-            proteinG: 20.0,
-            carbsG: 21.0,
-            fatG: 7.0,
-            fiberG: 6.0,
-          ),
-        );
+    // Curated offline barcode matches only — unknown barcodes return null cleanly
+    // instead of fabricating placeholder products.
+    return _offlineBarcodes[cleaned];
   }
 
   /// Queries the `lookup-food` Edge Function by text query (USDA FoodData Central).
@@ -122,10 +100,14 @@ class NutritionRepository {
             return _searchOfflineFoods(cleaned);
           }
           final items = (data['items'] as List?) ?? const [];
-          return items
+          final parsed = items
               .whereType<Map<String, dynamic>>()
               .map(FoodLookupItem.fromJson)
               .toList();
+          if (parsed.isEmpty) {
+            return _searchOfflineFoods(cleaned);
+          }
+          return parsed;
         }
         return const [];
       } catch (_) {
@@ -247,14 +229,27 @@ class NutritionRepository {
 
   List<FoodLookupItem> _searchOfflineFoods(String cleaned) {
     final q = cleaned.toLowerCase();
-    return _offlineUsdaFoods
+    final catalogMatches = FoodDirectoryCatalog.entries
         .where(
-          (f) =>
-              f.name.toLowerCase().contains(q) ||
-              (f.brand?.toLowerCase().contains(q) ?? false),
+          (entry) =>
+              entry.item.name.toLowerCase().contains(q) ||
+              entry.category.label.toLowerCase().contains(q) ||
+              (entry.item.brand?.toLowerCase().contains(q) ?? false),
         )
-        .take(12)
-        .toList();
+        .map((e) => e.item);
+    final barcodeMatches = _offlineBarcodes.values.where(
+      (f) =>
+          f.name.toLowerCase().contains(q) ||
+          (f.brand?.toLowerCase().contains(q) ?? false),
+    );
+    final seenIds = <String>{};
+    final combined = <FoodLookupItem>[];
+    for (final item in [...catalogMatches, ...barcodeMatches]) {
+      if (seenIds.add(item.externalId)) {
+        combined.add(item);
+      }
+    }
+    return combined.take(20).toList();
   }
 
   static MealPhotoAnalysis _buildFallbackAnalysis({
@@ -358,130 +353,6 @@ class NutritionRepository {
       ),
     ),
   };
-
-  static const List<FoodLookupItem> _offlineUsdaFoods = [
-    FoodLookupItem(
-      externalId: '171477',
-      name: 'Chicken Breast, Grilled',
-      source: FoodSource.usda,
-      servingSizeG: 150,
-      servingLabel: '1 breast (150g)',
-      defaultBasis: 'per_serving',
-      per100g: MacroValues(calories: 165, proteinG: 31, carbsG: 0, fatG: 3.6),
-      perServing: MacroValues(
-        calories: 247.5,
-        proteinG: 46.5,
-        carbsG: 0,
-        fatG: 5.4,
-      ),
-    ),
-    FoodLookupItem(
-      externalId: '169756',
-      name: 'White Rice, Cooked',
-      source: FoodSource.usda,
-      servingSizeG: 180,
-      servingLabel: '1 cup cooked (180g)',
-      defaultBasis: 'per_serving',
-      per100g: MacroValues(
-        calories: 130,
-        proteinG: 2.7,
-        carbsG: 28.2,
-        fatG: 0.3,
-        fiberG: 0.4,
-      ),
-      perServing: MacroValues(
-        calories: 234,
-        proteinG: 4.9,
-        carbsG: 50.8,
-        fatG: 0.5,
-        fiberG: 0.7,
-      ),
-    ),
-    FoodLookupItem(
-      externalId: '175168',
-      name: 'Atlantic Salmon, Baked',
-      source: FoodSource.usda,
-      servingSizeG: 150,
-      servingLabel: '1 fillet (150g)',
-      defaultBasis: 'per_serving',
-      per100g: MacroValues(
-        calories: 206,
-        proteinG: 22.1,
-        carbsG: 0,
-        fatG: 12.4,
-      ),
-      perServing: MacroValues(
-        calories: 309,
-        proteinG: 33.2,
-        carbsG: 0,
-        fatG: 18.6,
-      ),
-    ),
-    FoodLookupItem(
-      externalId: '173904',
-      name: 'Banana, Raw',
-      source: FoodSource.usda,
-      servingSizeG: 118,
-      servingLabel: '1 medium (118g)',
-      defaultBasis: 'per_serving',
-      per100g: MacroValues(
-        calories: 89,
-        proteinG: 1.1,
-        carbsG: 22.8,
-        fatG: 0.3,
-        fiberG: 2.6,
-      ),
-      perServing: MacroValues(
-        calories: 105,
-        proteinG: 1.3,
-        carbsG: 26.9,
-        fatG: 0.4,
-        fiberG: 3.1,
-      ),
-    ),
-    FoodLookupItem(
-      externalId: '171287',
-      name: 'Whole Eggs, Large',
-      source: FoodSource.usda,
-      servingSizeG: 100,
-      servingLabel: '2 large eggs (100g)',
-      defaultBasis: 'per_serving',
-      per100g: MacroValues(
-        calories: 143,
-        proteinG: 12.6,
-        carbsG: 0.7,
-        fatG: 9.5,
-      ),
-      perServing: MacroValues(
-        calories: 143,
-        proteinG: 12.6,
-        carbsG: 0.7,
-        fatG: 9.5,
-      ),
-    ),
-    FoodLookupItem(
-      externalId: '168482',
-      name: 'Sweet Potato, Roasted',
-      source: FoodSource.usda,
-      servingSizeG: 200,
-      servingLabel: '1 medium potato (200g)',
-      defaultBasis: 'per_serving',
-      per100g: MacroValues(
-        calories: 90,
-        proteinG: 2.0,
-        carbsG: 20.7,
-        fatG: 0.2,
-        fiberG: 3.3,
-      ),
-      perServing: MacroValues(
-        calories: 180,
-        proteinG: 4.0,
-        carbsG: 41.4,
-        fatG: 0.4,
-        fiberG: 6.6,
-      ),
-    ),
-  ];
 }
 
 final nutritionRepositoryProvider = Provider<NutritionRepository>((ref) {

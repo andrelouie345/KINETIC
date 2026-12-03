@@ -3,13 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/database_provider.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/theme/theme_controller.dart';
 import '../../../core/utils/unit_converter.dart';
 import '../../../core/widgets/editorial_empty_state.dart';
 import '../../../core/widgets/editorial_primitives.dart';
-import '../../auth/auth_repository.dart';
+import '../../../core/widgets/kinetic_gradient_hero.dart';
 import '../../nutrition/application/nutrition_providers.dart';
 import '../../profile/application/user_profile_provider.dart';
+import '../../retention/application/forgiving_streak_provider.dart';
 import '../../retention/presentation/forgiving_streak_card.dart';
 import '../../sharing/domain/muscle_load_calculator.dart';
 import '../../sharing/presentation/muscle_heatmap_share_sheet.dart';
@@ -103,87 +103,96 @@ class DashboardTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final themeMode = ref.watch(themeModeProvider);
-    final accentPreset = ref.watch(accentPresetProvider);
     final unit = ref.watch(weightUnitProvider);
     final cacheSummary = ref.watch(localCacheSummaryProvider);
     final fuelTargets = ref.watch(dynamicFuelTargetsProvider);
-    final authSnapshot =
-        ref.watch(authSnapshotProvider).asData?.value ??
-        ref.read(authRepositoryProvider).currentSnapshot;
-
-    final isDark = themeMode == ThemeMode.dark;
 
     return ListView(
       key: const Key('dashboard_scroll_view'),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
       children: [
-        const Row(
-          children: [
-            SignalTag(label: 'Kinetic Ready'),
-            SizedBox(width: 8),
-            SignalTag(label: 'Offline-First', muted: true),
-          ],
-        ),
-        const SizedBox(height: 16),
-        Text('ATHLETIC\nPERFORMANCE', style: textTheme.displayLarge),
-        const SizedBox(height: 10),
-        Text(
-          'Goal-based training, offline Drift player, smart macro tracking, '
-          'forgiving streaks, and high-res muscle heatmap share cards.',
-          style: textTheme.bodyMedium?.copyWith(color: colors.textSecondary),
-        ),
-        const SizedBox(height: 18),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                onPressed: () => ref.read(shellTabProvider.notifier).select(1),
-                icon: const Icon(Icons.fitness_center_rounded, size: 18),
-                label: const Text('Build Workout'),
+        KineticGradientHero(
+          imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/0/0f/Kobe_Bryant_dunking_2013.jpg',
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: colors.hairline),
+          padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Row(
+                children: [
+                  SignalTag(label: 'Kinetic Ready'),
+                  SizedBox(width: 8),
+                  SignalTag(label: 'Ready to Train', muted: true),
+                ],
               ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: OutlinedButton.icon(
-                key: const Key('dashboard_share_heatmap_button'),
-                onPressed: () => _openLatestHeatmapShare(context, ref),
-                icon: Icon(
-                  Icons.ios_share_rounded,
-                  size: 18,
-                  color: colors.accent,
+              const SizedBox(height: 16),
+              Text('ATHLETIC\nPERFORMANCE', style: textTheme.displayLarge),
+              const SizedBox(height: 10),
+              Text(
+                'Goal-based training, adaptive gym player, smart macro '
+                'fueling, forgiving streaks, and muscle heatmap share cards.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.textSecondary,
                 ),
-                label: const Text('Heatmap Card'),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            key: const Key('dashboard_history_button'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                builder: (_) => const WorkoutHistoryScreen(),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(
+                    child: FilledButton.icon(
+                      onPressed: () =>
+                          ref.read(shellTabProvider.notifier).select(1),
+                      icon: const Icon(Icons.fitness_center_rounded, size: 18),
+                      label: const Text('Build Workout'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      key: const Key('dashboard_share_heatmap_button'),
+                      onPressed: () => _openLatestHeatmapShare(context, ref),
+                      icon: Icon(
+                        Icons.ios_share_rounded,
+                        size: 18,
+                        color: colors.accent,
+                      ),
+                      label: const Text('Heatmap Card'),
+                    ),
+                  ),
+                ],
               ),
-            ),
-            icon: Icon(
-              Icons.calendar_month_rounded,
-              size: 18,
-              color: colors.accent,
-            ),
-            label: const Text('Workout History & Calendar'),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const Key('dashboard_history_button'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const WorkoutHistoryScreen(),
+                    ),
+                  ),
+                  icon: Icon(
+                    Icons.calendar_month_rounded,
+                    size: 18,
+                    color: colors.accent,
+                  ),
+                  label: const Text('Workout History & Calendar'),
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 22),
 
-        // 01 // FORGIVING STREAKS
+        // 01 // WORKOUT STREAK & CONSISTENCY
         const TechnicalCalloutLine(
           index: '01',
-          label: 'Weekly Consistency',
-          trailing: 'Forgiving',
+          label: 'Workout Streak',
+          trailing: 'Live',
         ),
+        const SizedBox(height: 12),
+        const _ActiveWorkoutStreakCard(),
         const SizedBox(height: 12),
         const ForgivingStreakCard(),
         const SizedBox(height: 22),
@@ -192,7 +201,7 @@ class DashboardTab extends ConsumerWidget {
         const TechnicalCalloutLine(
           index: '02',
           label: 'Performance Readout',
-          trailing: 'Drift SQLite',
+          trailing: 'All-Time',
         ),
         const SizedBox(height: 12),
         cacheSummary.when(
@@ -273,10 +282,10 @@ class DashboardTab extends ConsumerWidget {
                 EditorialEmptyState(
                   key: const Key('dashboard_empty_state'),
                   icon: Icons.bolt_rounded,
-                  tag: 'First Session Ready',
+                  tag: 'Ready to Train',
                   title: 'SET YOUR BASELINE TODAY',
                   subtitle:
-                      'Your Foundation session is ready offline. Log Set 1 to '
+                      'Your Foundation session is dialed in and ready. Log Set 1 to '
                       'start tracking e1RM PRs and Muscle Heatmaps.',
                   ctaLabel: 'Start First Workout',
                   ctaKey: const Key('dashboard_empty_cta'),
@@ -340,41 +349,75 @@ class DashboardTab extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: 22),
-              const TechnicalCalloutLine(
+              TechnicalCalloutLine(
                 index: '03',
-                label: 'System Telemetry',
-                trailing: 'Live',
+                label: 'Athlete Profiles',
+                trailing: '${summary.cachedPrograms} Blueprints',
               ),
               const SizedBox(height: 12),
               EditorialCard(
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _TelemetryRow(
-                      label: 'ACTIVE PALETTE',
-                      value: isDark
-                          ? 'OBSIDIAN / ${accentPreset.label.toUpperCase()}'
-                          : 'CONCRETE / ${accentPreset.keyName == 'signal_green' ? 'DEEP KINETIC' : accentPreset.label.toUpperCase()}',
-                      accentValue: true,
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: colors.accent.withValues(alpha: 0.14),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: colors.accent.withValues(alpha: 0.4),
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.military_tech_rounded,
+                            color: colors.accent,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'FAMOUS ATHLETE BLUEPRINTS',
+                                style: textTheme.labelSmall?.copyWith(
+                                  color: colors.accent,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${summary.cachedPrograms} Pro Splits · ${summary.cachedExercises} Movements',
+                                style: textTheme.titleSmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 14),
-                      child: Divider(),
+                    const SizedBox(height: 10),
+                    Text(
+                      'Browse scaled programs across Bodybuilding, Athletic, '
+                      'Calisthenics, and MMA — tuned with Reality Scaler.',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colors.textSecondary,
+                      ),
                     ),
-                    _TelemetryRow(
-                      label: 'AUTH STATUS',
-                      value: authSnapshot.displayLabel.toUpperCase(),
-                    ),
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 14),
-                      child: Divider(),
-                    ),
-                    _TelemetryRow(
-                      label: 'DRIFT LOCAL CACHE',
-                      value:
-                          '${summary.cachedExercises} EXERCISES · '
-                          '${summary.cachedPrograms} ATHLETES · '
-                          '${summary.pendingSyncCount} PENDING',
+                    const SizedBox(height: 14),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        key: const Key('dashboard_athletes_shortcut_button'),
+                        onPressed: () =>
+                            ref.read(shellTabProvider.notifier).select(3),
+                        icon: const Icon(Icons.arrow_forward_rounded, size: 18),
+                        label: const Text('Explore Athlete Profiles'),
+                      ),
                     ),
                   ],
                 ),
@@ -387,41 +430,122 @@ class DashboardTab extends ConsumerWidget {
   }
 }
 
-class _TelemetryRow extends StatelessWidget {
-  const _TelemetryRow({
-    required this.label,
-    required this.value,
-    this.accentValue = false,
-  });
-
-  final String label;
-  final String value;
-  final bool accentValue;
+class _ActiveWorkoutStreakCard extends ConsumerWidget {
+  const _ActiveWorkoutStreakCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
+    final streakAsync = ref.watch(forgivingStreakProvider);
 
-    return Row(
-      children: [
-        Expanded(
-          child: Text(
-            label,
-            style: textTheme.labelMedium?.copyWith(color: colors.textSecondary),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.right,
-            style: textTheme.labelLarge?.copyWith(
-              color: accentValue ? colors.accent : colors.textPrimary,
+    return streakAsync.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
+      data: (snapshot) {
+        final days = snapshot.currentDayStreak;
+        final best = snapshot.longestDayStreak;
+        final unitLabel = days == 1 ? 'DAY' : 'DAYS';
+        final statusLabel = snapshot.todayCompleted
+            ? 'LOCKED TODAY'
+            : days > 0
+            ? 'KEEP IT ALIVE'
+            : 'DAY 1 READY';
+
+        return Container(
+          key: const Key('dashboard_active_streak_card'),
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [colors.accent.withValues(alpha: 0.16), colors.surface],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: days > 0 || snapshot.todayCompleted
+                  ? colors.accent
+                  : colors.hairline,
+              width: 1.5,
             ),
           ),
-        ),
-      ],
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: colors.accent,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.local_fire_department_rounded,
+                  color: colors.onAccent,
+                  size: 26,
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            'CONSECUTIVE STREAK',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.labelSmall?.copyWith(
+                              color: colors.textSecondary,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        SignalTag(
+                          label: statusLabel,
+                          muted: !snapshot.todayCompleted && days == 0,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Text(
+                          '$days',
+                          key: const Key('dashboard_streak_days_value'),
+                          style: textTheme.displaySmall?.copyWith(
+                            color: colors.accent,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          unitLabel,
+                          style: textTheme.titleSmall?.copyWith(
+                            color: colors.accent,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          'BEST: $best ${best == 1 ? 'DAY' : 'DAYS'}',
+                          key: const Key('dashboard_best_streak_value'),
+                          style: textTheme.labelSmall?.copyWith(
+                            color: colors.textSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

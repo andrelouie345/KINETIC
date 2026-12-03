@@ -6,7 +6,7 @@
 // - Phase 6 Hardening: request timeouts, explicit HTTP 429 rate-limit envelopes,
 //   unrecognized barcode fallbacks, and clean upstream-unavailable degradation.
 
-import { corsHeaders, jsonResponse } from "../_shared/cors.ts";
+import { corsHeaders, errorResponse, jsonResponse } from "../_shared/cors.ts";
 import {
   type NormalizedFoodItem,
   normalizeOpenFoodFactsProduct,
@@ -316,35 +316,78 @@ Deno.serve(async (req: Request): Promise<Response> => {
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
+  if (req.method !== "GET" && req.method !== "POST") {
+    return errorResponse("Method not allowed. Use GET or POST.", "method_not_allowed", 405);
+  }
 
   try {
-    let body: LookupRequest = {};
+    let rawBody: Record<string, unknown> = {};
     if (req.method === "POST") {
-      body = (await req.json().catch(() => ({}))) as LookupRequest;
+      try {
+        const parsed = await req.json();
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          return errorResponse("Request body must be a JSON object.", "invalid_json", 400);
+        }
+        rawBody = parsed as Record<string, unknown>;
+      } catch {
+        return errorResponse("Malformed JSON request body.", "invalid_json", 400);
+      }
     } else {
       const url = new URL(req.url);
-      body = {
+      rawBody = {
         barcode: url.searchParams.get("barcode") ?? undefined,
         query: url.searchParams.get("query") ?? undefined,
-        limit: Number(url.searchParams.get("limit") ?? "10"),
+        limit: url.searchParams.get("limit") ?? undefined,
       };
     }
 
-    const barcode = body.barcode?.trim();
-    const query = body.query?.trim();
-    const limit = Math.min(Math.max(Number(body.limit ?? 10) || 10, 1), 25);
+    if (rawBody.barcode !== undefined && typeof rawBody.barcode !== "string") {
+      return errorResponse("`barcode` must be a string.", "invalid_barcode", 400);
+    }
+    if (rawBody.query !== undefined && typeof rawBody.query !== "string") {
+      return errorResponse("`query` must be a string.", "invalid_query", 400);
+    }
+
+    const barcode = typeof rawBody.barcode === "string"
+      ? rawBody.barcode.trim()
+      : undefined;
+    const rawQuery = typeof rawBody.query === "string"
+      ? rawBody.query.replace(/[\x00-\x1F\x7F]/g, " ").trim()
+      : undefined;
+    const query = rawQuery && rawQuery.length > 0 ? rawQuery : undefined;
+
+    let limit = 10;
+    if (rawBody.limit !== undefined && rawBody.limit !== "") {
+      const parsedLimit = Number(rawBody.limit);
+      if (!Number.isFinite(parsedLimit) || parsedLimit < 1 || parsedLimit > 25) {
+        return errorResponse("`limit` must be between 1 and 25.", "invalid_limit", 400);
+      }
+      limit = Math.floor(parsedLimit);
+    }
 
     if (!barcode && !query) {
-      return jsonResponse(
-        { error: "Provide either a `barcode` or a text `query`." },
+      return errorResponse(
+        "Provide either a `barcode` or a text `query`.",
+        "missing_parameters",
+        400,
+      );
+    }
+    if (barcode && !/^[0-9A-Za-z-]{4,32}$/.test(barcode)) {
+      return errorResponse(
+        "Barcode must be 4–32 alphanumeric characters.",
+        "invalid_barcode",
         400,
       );
     }
     if (query && query.length > 160) {
-      return jsonResponse({ error: "Food search query must be 160 characters or fewer." }, 400);
+      return errorResponse(
+        "Food search query must be 160 characters or fewer.",
+        "invalid_query",
+        400,
+      );
     }
 
-    // 1. Barcode path -> Open Food Facts with explicit `status` verification
+    // 1. Barcode path -> verified barcode catalog lookup
     if (barcode) {
       try {
         const offResult = await fetchOpenFoodFactsByBarcode(barcode);
@@ -363,10 +406,11 @@ Deno.serve(async (req: Request): Promise<Response> => {
               found: false,
               source: "open_food_facts",
               barcode,
+              code: "barcode_not_found",
               fallbackReason: "barcode_not_found",
               statusVerbose: offResult.statusVerbose,
               message:
-                "Barcode not recognized in Open Food Facts. Try USDA whole-food search or quick manual entry.",
+                "Barcode not recognized in nutrition catalog. Try food search or manual entry.",
               items: [],
             },
             404,
@@ -378,6 +422,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
             {
               found: false,
               degraded: true,
+              code: "rate_limited",
               fallbackReason: "rate_limited",
               retryAfterSeconds: err.retryAfterSeconds,
               message: err.message,
@@ -391,9 +436,10 @@ Deno.serve(async (req: Request): Promise<Response> => {
             {
               found: false,
               degraded: true,
+              code: "upstream_unavailable",
               fallbackReason: "upstream_unavailable",
               message:
-                "Open Food Facts is temporarily unavailable. Switch to local meals or try again shortly.",
+                "Nutrition lookup is temporarily unavailable. Use saved meals or manual entry.",
               items: [],
             },
             503,

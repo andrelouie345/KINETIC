@@ -223,7 +223,7 @@ class _WorkoutHistoryScreenState extends ConsumerState<WorkoutHistoryScreen> {
                   tag: 'No Sessions Yet',
                   title: 'YOUR TRAINING LOG IS OPEN',
                   subtitle:
-                      'Complete your first offline session to light up the '
+                      'Complete your first training session to light up the '
                       'calendar, track PRs, and share Muscle Heatmap cards.',
                   ctaLabel: 'Build First Workout',
                   ctaKey: const Key('history_empty_cta'),

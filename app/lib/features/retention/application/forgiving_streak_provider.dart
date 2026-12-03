@@ -20,9 +20,8 @@ class ForgivingStreakNotifier extends AsyncNotifier<ForgivingStreakSnapshot> {
   Future<ForgivingStreakSnapshot> _loadSnapshot() async {
     final db = ref.watch(appDatabaseProvider);
     final now = DateTime.now();
-    final sinceUtc = now.subtract(const Duration(days: 90)).toUtc();
 
-    final workouts = await db.getCompletedWorkoutsSince(sinceUtc);
+    final workouts = await db.getAllCompletedWorkouts();
     final completedDates = workouts
         .map((w) => w.completedAt ?? w.startedAt)
         .toList();

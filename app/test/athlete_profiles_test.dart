@@ -191,7 +191,7 @@ void main() {
         await tester.tap(find.byKey(const Key('finish_workout_button')));
         await tester.pumpAndSettle();
 
-        expect(find.text('SESSION LOGGED OFFLINE'), findsOneWidget);
+        expect(find.text('SESSION SAVED'), findsOneWidget);
         expect(await db.countCompletedWorkouts(), 1);
         expect(await db.countPrSets(), 1);
 

@@ -94,13 +94,13 @@ class AuthRepository {
     );
   }
 
-  Future<void> signUpWithEmail({
+  Future<AuthResponse> signUpWithEmail({
     required String email,
     required String password,
     String? displayName,
   }) async {
     final client = _requireClient();
-    await client.auth.signUp(
+    return client.auth.signUp(
       email: email.trim(),
       password: password,
       data: displayName != null && displayName.trim().isNotEmpty
@@ -169,10 +169,7 @@ class AuthRepository {
   SupabaseClient _requireClient() {
     final client = _client;
     if (client == null) {
-      throw StateError(
-        'Supabase is not configured. Pass SUPABASE_URL and SUPABASE_ANON_KEY '
-        'via --dart-define to enable cloud authentication.',
-      );
+      throw StateError('Cloud authentication is unavailable in offline mode.');
     }
     return client;
   }

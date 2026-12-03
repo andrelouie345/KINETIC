@@ -34,6 +34,8 @@ class ForgivingStreakSnapshot {
     required this.days,
     required this.todayCompleted,
     required this.todayForgiven,
+    this.currentDayStreak = 0,
+    this.longestDayStreak = 0,
     this.rescheduledToLabel,
   });
 
@@ -43,6 +45,8 @@ class ForgivingStreakSnapshot {
   final List<WeekDaySlot> days;
   final bool todayCompleted;
   final bool todayForgiven;
+  final int currentDayStreak;
+  final int longestDayStreak;
   final String? rescheduledToLabel;
 
   bool get goalMetThisWeek => completedThisWeek >= weeklyTarget;
@@ -162,6 +166,11 @@ abstract final class ForgivingStreakEngine {
       }
     }
 
+    final (currentDayStreak, longestDayStreak) = computeConsecutiveDayStreaks(
+      now: now,
+      completedWorkoutDates: completedWorkoutDates,
+    );
+
     return ForgivingStreakSnapshot(
       weeklyTarget: clampedTarget,
       completedThisWeek: completedThisWeek,
@@ -169,8 +178,55 @@ abstract final class ForgivingStreakEngine {
       days: slots,
       todayCompleted: completedDayKeys.contains(todayKey),
       todayForgiven: forgivenDateKeys.contains(todayKey),
+      currentDayStreak: currentDayStreak,
+      longestDayStreak: longestDayStreak,
       rescheduledToLabel: rescheduledLabel,
     );
+  }
+
+  /// Computes consecutive active workout days (`currentStreak`, `longestStreak`)
+  /// using UTC-normalized local calendar days to avoid DST drift.
+  static (int currentStreak, int longestStreak) computeConsecutiveDayStreaks({
+    required DateTime now,
+    required List<DateTime> completedWorkoutDates,
+  }) {
+    if (completedWorkoutDates.isEmpty) return (0, 0);
+
+    final uniqueDays = <DateTime>{
+      for (final dt in completedWorkoutDates)
+        DateTime.utc(dt.toLocal().year, dt.toLocal().month, dt.toLocal().day),
+    }.toList()..sort();
+
+    var longest = 0;
+    var run = 0;
+    DateTime? prev;
+    for (final day in uniqueDays) {
+      if (prev != null && day.difference(prev).inDays == 1) {
+        run += 1;
+      } else {
+        run = 1;
+      }
+      if (run > longest) longest = run;
+      prev = day;
+    }
+
+    final daySet = uniqueDays.toSet();
+    final todayUtc = DateTime.utc(now.year, now.month, now.day);
+    final yesterdayUtc = todayUtc.subtract(const Duration(days: 1));
+    DateTime? cursor;
+    if (daySet.contains(todayUtc)) {
+      cursor = todayUtc;
+    } else if (daySet.contains(yesterdayUtc)) {
+      cursor = yesterdayUtc;
+    }
+
+    var current = 0;
+    while (cursor != null && daySet.contains(cursor)) {
+      current += 1;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+
+    return (current, longest);
   }
 
   /// Picks the next available open day to shift today's missed workout onto.

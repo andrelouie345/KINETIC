@@ -2,7 +2,7 @@ export const corsHeaders: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
 };
 
 export function jsonResponse(
@@ -16,4 +16,13 @@ export function jsonResponse(
       "Content-Type": "application/json",
     },
   });
+}
+
+export function errorResponse(
+  error: string,
+  code: string,
+  status: number,
+  extra?: Record<string, unknown>,
+): Response {
+  return jsonResponse({ error, code, ...extra }, status);
 }

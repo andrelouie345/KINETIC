@@ -285,8 +285,8 @@ void main() {
             .data;
 
         expect(restTargetText, isNot(equals(highTargetText)));
-        expect(highTargetText, contains('2580'));
-        expect(restTargetText, contains('2220'));
+        expect(highTargetText, contains('2969'));
+        expect(restTargetText, contains('2449'));
 
         // Scan Barcode -> manual barcode entry -> Quick-Tweak per-100g vs serving
         await tester.tap(find.byKey(const Key('scan_barcode_button')));

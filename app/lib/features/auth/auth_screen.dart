@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/sync/offline_sync_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/editorial_primitives.dart';
 import '../onboarding/presentation/onboarding_screen.dart';
@@ -74,25 +75,36 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
       if (!repo.isCloudConfigured) {
         setState(() {
           _isError = false;
-          _statusMessage =
-              'Supabase cloud auth is not configured in this local build. '
-              'Continue offline as Guest or pass SUPABASE_URL & SUPABASE_ANON_KEY.';
+          _statusMessage = 'Cloud sign-in is unavailable in local Guest mode. Continue as Guest to start training right away.';
         });
         return;
       }
 
       if (_isSignUp) {
-        await repo.signUpWithEmail(
+        final response = await repo.signUpWithEmail(
           email: _emailController.text,
           password: _passwordController.text,
           displayName: _nameController.text,
         );
+        if (response.session == null) {
+          if (mounted) {
+            setState(() {
+              _isSignUp = false;
+              _isError = false;
+              _statusMessage = 'Account created! Check your email inbox to confirm your address, then tap Sign In below to sync.';
+            });
+          }
+          return;
+        }
       } else {
         await repo.signInWithEmail(
           email: _emailController.text,
           password: _passwordController.text,
         );
       }
+      await ref
+          .read(syncQueueProvider.notifier)
+          .syncNow(scheduleRetryOnFailure: false);
       await _onAuthSuccess();
     } on AuthException catch (e) {
       if (mounted) {
@@ -129,8 +141,7 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         setState(() {
           _isError = false;
           _statusMessage =
-              '$providerName OAuth requires SUPABASE_URL & SUPABASE_ANON_KEY. '
-              'Tap "Continue Offline (Guest)" below to train locally with Drift.';
+              '$providerName sign-in is unavailable in local Guest mode. Tap "Continue as Guest" below to train now.';
         });
         return;
       }
@@ -178,8 +189,8 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
               children: [
                 SignalTag(
                   label: repo.isCloudConfigured
-                      ? 'Supabase Cloud Sync'
-                      : 'Offline-Ready Auth',
+                      ? 'Cloud Sync Enabled'
+                      : 'Guest Mode',
                   muted: !repo.isCloudConfigured,
                 ),
               ],

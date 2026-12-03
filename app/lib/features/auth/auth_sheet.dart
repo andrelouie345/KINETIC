@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/sync/offline_sync_service.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/widgets/editorial_primitives.dart';
 import 'auth_repository.dart';
@@ -43,17 +44,29 @@ class _AuthSheetState extends ConsumerState<AuthSheet> {
     try {
       final repo = ref.read(authRepositoryProvider);
       if (_isSignUp) {
-        await repo.signUpWithEmail(
+        final response = await repo.signUpWithEmail(
           email: _emailController.text,
           password: _passwordController.text,
           displayName: _nameController.text,
         );
+        if (response.session == null) {
+          if (mounted) {
+            setState(() {
+              _isSignUp = false;
+              _errorMessage = 'Account created. Check your email inbox to confirm, then sign in to sync.';
+            });
+          }
+          return;
+        }
       } else {
         await repo.signInWithEmail(
           email: _emailController.text,
           password: _passwordController.text,
         );
       }
+      await ref
+          .read(syncQueueProvider.notifier)
+          .syncNow(scheduleRetryOnFailure: false);
       if (mounted) {
         Navigator.of(context).pop();
       }
@@ -117,8 +130,8 @@ class _AuthSheetState extends ConsumerState<AuthSheet> {
             children: [
               SignalTag(
                 label: snapshot.isCloudConfigured
-                    ? 'Supabase Auth'
-                    : 'Offline Mode',
+                    ? 'Cloud Account'
+                    : 'Guest Mode',
                 muted: !snapshot.isCloudConfigured,
               ),
               const Spacer(),
@@ -130,12 +143,11 @@ class _AuthSheetState extends ConsumerState<AuthSheet> {
           ),
           const SizedBox(height: 12),
           if (!snapshot.isCloudConfigured) ...[
-            Text('Cloud sync not configured', style: textTheme.headlineMedium),
+            Text('Training in Guest Mode', style: textTheme.headlineMedium),
             const SizedBox(height: 8),
             Text(
-              'The app is running in offline-first mode backed by Drift SQLite. '
-              'Pass SUPABASE_URL and SUPABASE_ANON_KEY via --dart-define to '
-              'enable Supabase Auth and PostgreSQL sync.',
+              'Your workouts, meals, and preferences are saved locally on this device. '
+              'Sign in when connected to enable cloud backup.',
               style: textTheme.bodyMedium?.copyWith(
                 color: colors.textSecondary,
               ),
@@ -145,14 +157,14 @@ class _AuthSheetState extends ConsumerState<AuthSheet> {
               width: double.infinity,
               child: FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Continue Offline'),
+                child: const Text('Continue as Guest'),
               ),
             ),
           ] else if (snapshot.status == AuthStatus.authenticated) ...[
             Text(snapshot.displayLabel, style: textTheme.headlineMedium),
             const SizedBox(height: 4),
             Text(
-              snapshot.email ?? 'Signed in with Supabase',
+              snapshot.email ?? 'Signed in',
               style: textTheme.bodyMedium?.copyWith(
                 color: colors.textSecondary,
               ),

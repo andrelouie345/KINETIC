@@ -147,28 +147,6 @@ export function buildMealAnalysisResponse(params: {
     confidence < MIN_CONFIDENCE_THRESHOLD ||
     parsedIngredients.length === 0;
 
-  const fallbackStarter: DetectedIngredientPayload[] = [
-    sanitizeIngredient({
-      name: "Lean Protein Source",
-      estimatedGrams: 150,
-      caloriesPer100g: 165,
-      proteinPer100g: 31,
-      carbsPer100g: 0,
-      fatPer100g: 3.6,
-    })!,
-    sanitizeIngredient({
-      name: "Complex Carbohydrate",
-      estimatedGrams: 180,
-      caloriesPer100g: 130,
-      proteinPer100g: 2.7,
-      carbsPer100g: 28,
-      fatPer100g: 0.4,
-    })!,
-  ];
-
-  const finalIngredients =
-    parsedIngredients.length > 0 ? parsedIngredients : fallbackStarter;
-
   return {
     source: "vision_ai",
     storagePath: params.storagePath,
@@ -176,15 +154,15 @@ export function buildMealAnalysisResponse(params: {
       typeof params.mealName === "string" && params.mealName.trim().length > 0
         ? params.mealName.trim()
         : isLowConfidence
-        ? "Manual Quick-Tweak Meal"
+        ? "Unclear Meal Photo"
         : "Analyzed Meal",
     confidence: Math.round(confidence * 1000) / 1000,
     needsRetake: isLowConfidence,
     fallbackReason: isLowConfidence ? "blurry_or_low_confidence" : undefined,
     warning: isLowConfidence
-      ? "Photo appeared blurry or low-contrast. Retake in bright light or tweak the gram sliders below."
+      ? "Photo appeared blurry or low-contrast. Retake in bright lighting or adjust portions manually."
       : undefined,
-    ingredients: finalIngredients,
-    totals: sumIngredientTotals(finalIngredients),
+    ingredients: parsedIngredients,
+    totals: sumIngredientTotals(parsedIngredients),
   };
 }

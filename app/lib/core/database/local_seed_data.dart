@@ -1119,7 +1119,8 @@ abstract final class LocalSeedData {
       demoPose: 'push',
       setup: 'Lie flat with feet planted, shoulder blades retracted, dumbbells over mid-chest.',
       execution: 'Lower bells to chest level with 45-degree elbows; press up without clanking.',
-      breathing: 'Inhale on descent; exhale forcefully as you press to lockout.',
+      breathing:
+          'Inhale on descent; exhale forcefully as you press to lockout.',
     ),
     _ex(
       id: 'ex-cable-chest-fly',
@@ -1137,18 +1138,20 @@ abstract final class LocalSeedData {
       demoPose: 'push',
       setup: 'Step forward into staggered stance with soft elbows and proud chest.',
       execution: 'Sweep handles in a wide arc until hands meet in front of lower sternum.',
-      breathing: 'Exhale on the squeeze; inhale while opening arms under control.',
+      breathing:
+          'Exhale on the squeeze; inhale while opening arms under control.',
     ),
     _ex(
       id: 'ex-weighted-chest-dips',
       wgerId: 703,
       name: 'Weighted Chest Dips',
-      description: 'Forward-leaning parallel bar dip targeting lower chest and triceps.',
+      description:
+          'Forward-leaning parallel bar dip targeting lower chest and triceps.',
       category: 'Chest',
       primary: ['Chest'],
       secondary: ['Triceps', 'Shoulders'],
       equipment: ['Bodyweight', 'Dip Bars'],
-      disciplines: ['Lean', 'Calisthenics', 'Athletic'],
+      disciplines: ['Lean', 'Athletic'],
       injuries: ['Shoulders'],
       complexityTier: 'foundation',
       trackingType: 'weighted_reps',
@@ -1161,7 +1164,8 @@ abstract final class LocalSeedData {
       id: 'ex-decline-barbell-bench',
       wgerId: 704,
       name: 'Decline Barbell Bench Press',
-      description: 'Heavy lower-pectoral press reducing anterior shoulder stress.',
+      description:
+          'Heavy lower-pectoral press reducing anterior shoulder stress.',
       category: 'Chest',
       primary: ['Chest'],
       secondary: ['Triceps'],
@@ -1172,7 +1176,8 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'push',
       setup: 'Lock knees under pads on decline bench; grip bar slightly wider than shoulders.',
-      execution: 'Lower bar smoothly to lower ribs; press vertically to lockout.',
+      execution:
+          'Lower bar smoothly to lower ribs; press vertically to lockout.',
       breathing: 'Brace and inhale at top; exhale through the press.',
     ),
     _ex(
@@ -1233,7 +1238,8 @@ abstract final class LocalSeedData {
       id: 'ex-pull-ups-assisted',
       wgerId: 708,
       name: 'Pull-Ups / Assisted Pull-Ups',
-      description: 'Vertical pulling staple for wide lats and upper-back thickness.',
+      description:
+          'Vertical pulling staple for wide lats and upper-back thickness.',
       category: 'Back',
       primary: ['Back'],
       secondary: ['Biceps', 'Rear Delts'],
@@ -1287,7 +1293,8 @@ abstract final class LocalSeedData {
       id: 'ex-seated-cable-row',
       wgerId: 711,
       name: 'Seated Cable Row',
-      description: 'Constant-tension horizontal row for rhomboids and mid-traps.',
+      description:
+          'Constant-tension horizontal row for rhomboids and mid-traps.',
       category: 'Back',
       primary: ['Back'],
       secondary: ['Biceps', 'Rear Delts'],
@@ -1297,7 +1304,8 @@ abstract final class LocalSeedData {
       complexityTier: 'foundation',
       trackingType: 'weighted_reps',
       demoPose: 'row',
-      setup: 'Sit tall with slight knee bend, neutral grip handle, chest proud.',
+      setup:
+          'Sit tall with slight knee bend, neutral grip handle, chest proud.',
       execution: 'Pull handle to lower abdomen while squeezing shoulder blades together.',
       breathing: 'Exhale pulling; inhale on controlled reach forward.',
     ),
@@ -1305,7 +1313,8 @@ abstract final class LocalSeedData {
       id: 'ex-single-arm-db-row',
       wgerId: 712,
       name: 'Single-Arm Dumbbell Row',
-      description: 'Unilateral lat row eliminating left-right strength imbalances.',
+      description:
+          'Unilateral lat row eliminating left-right strength imbalances.',
       category: 'Back',
       primary: ['Back'],
       secondary: ['Biceps', 'Rear Delts'],
@@ -1323,7 +1332,8 @@ abstract final class LocalSeedData {
       id: 'ex-chest-supported-row',
       wgerId: 713,
       name: 'Chest-Supported Machine Row',
-      description: 'Lower-back-friendly machine row isolating upper back and lats.',
+      description:
+          'Lower-back-friendly machine row isolating upper back and lats.',
       category: 'Back',
       primary: ['Back'],
       secondary: ['Biceps', 'Rear Delts'],
@@ -1395,7 +1405,8 @@ abstract final class LocalSeedData {
       id: 'ex-romanian-deadlift',
       wgerId: 717,
       name: 'Romanian Deadlift (Barbell or Dumbbell)',
-      description: 'Hamstring and glute hypertrophy staple via hip-hinge stretch.',
+      description:
+          'Hamstring and glute hypertrophy staple via hip-hinge stretch.',
       category: 'Legs',
       primary: ['Hamstrings'],
       secondary: ['Glutes', 'Lower Back'],
@@ -1431,7 +1442,8 @@ abstract final class LocalSeedData {
       id: 'ex-lying-seated-leg-curl',
       wgerId: 719,
       name: 'Lying or Seated Leg Curl',
-      description: 'Direct hamstring isolation for knee stability and leg thickness.',
+      description:
+          'Direct hamstring isolation for knee stability and leg thickness.',
       category: 'Legs',
       primary: ['Hamstrings'],
       secondary: ['Calves'],
@@ -1449,7 +1461,8 @@ abstract final class LocalSeedData {
       id: 'ex-walking-db-lunges',
       wgerId: 720,
       name: 'Walking Dumbbell Lunges',
-      description: 'Dynamic unilateral leg builder for quads, glutes, and balance.',
+      description:
+          'Dynamic unilateral leg builder for quads, glutes, and balance.',
       category: 'Legs',
       primary: ['Quads'],
       secondary: ['Glutes', 'Hamstrings'],
@@ -1467,7 +1480,8 @@ abstract final class LocalSeedData {
       id: 'ex-hack-squat',
       wgerId: 721,
       name: 'Hack Squat',
-      description: 'Guided deep knee-flexion squat machine for massive quad sweep.',
+      description:
+          'Guided deep knee-flexion squat machine for massive quad sweep.',
       category: 'Legs',
       primary: ['Quads'],
       secondary: ['Glutes'],
@@ -1503,7 +1517,8 @@ abstract final class LocalSeedData {
       id: 'ex-seated-db-shoulder-press',
       wgerId: 723,
       name: 'Seated Dumbbell Shoulder Press',
-      description: 'High-stability dumbbell overhead press for full deltoid mass.',
+      description:
+          'High-stability dumbbell overhead press for full deltoid mass.',
       category: 'Shoulders',
       primary: ['Shoulders'],
       secondary: ['Triceps'],
@@ -1532,14 +1547,16 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'press',
       setup: 'Stand tall with slight forward torso lean, dumbbells at sides.',
-      execution: 'Raise arms out to sides in scapular plane up to shoulder height.',
+      execution:
+          'Raise arms out to sides in scapular plane up to shoulder height.',
       breathing: 'Exhale raising; inhale lowering slowly.',
     ),
     _ex(
       id: 'ex-cable-lateral-raise',
       wgerId: 725,
       name: 'Cable Lateral Raise',
-      description: 'Constant-tension side-delt raise keeping load through bottom range.',
+      description:
+          'Constant-tension side-delt raise keeping load through bottom range.',
       category: 'Shoulders',
       primary: ['Shoulders'],
       secondary: [],
@@ -1557,7 +1574,8 @@ abstract final class LocalSeedData {
       id: 'ex-rear-delt-machine-fly',
       wgerId: 726,
       name: 'Rear Delt Machine Fly (Reverse Pec Deck)',
-      description: 'Isolated posterior deltoid builder for balanced 3D shoulders.',
+      description:
+          'Isolated posterior deltoid builder for balanced 3D shoulders.',
       category: 'Shoulders',
       primary: ['Rear Delts'],
       secondary: ['Back'],
@@ -1604,7 +1622,8 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'row',
       setup: 'Grip bar/rope shoulder-width to keep wrists and shoulders comfortable.',
-      execution: 'Lead with elbows up to chest height; lower under 2-second control.',
+      execution:
+          'Lead with elbows up to chest height; lower under 2-second control.',
       breathing: 'Exhale pulling up; inhale lowering.',
     ),
     _ex(
@@ -1621,7 +1640,8 @@ abstract final class LocalSeedData {
       complexityTier: 'foundation',
       trackingType: 'weighted_reps',
       demoPose: 'row',
-      setup: 'Hinge torso near parallel to floor, dumbbells hanging under chest.',
+      setup:
+          'Hinge torso near parallel to floor, dumbbells hanging under chest.',
       execution: 'Sweep bells outward and up, squeezing rear delts at top.',
       breathing: 'Exhale sweeping out; inhale lowering.',
     ),
@@ -1657,7 +1677,8 @@ abstract final class LocalSeedData {
       complexityTier: 'foundation',
       trackingType: 'weighted_reps',
       demoPose: 'curl',
-      setup: 'Stand tall gripping barbell shoulder-width, elbows pinned to sides.',
+      setup:
+          'Stand tall gripping barbell shoulder-width, elbows pinned to sides.',
       execution: 'Curl bar to upper chest without swinging hips; lower to full extension.',
       breathing: 'Exhale curling up; inhale lowering.',
     ),
@@ -1712,7 +1733,8 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'curl',
       setup: 'Lie back on 45-degree bench letting arms hang straight behind torso.',
-      execution: 'Curl bells up keeping elbows back; feel deep stretch at bottom.',
+      execution:
+          'Curl bells up keeping elbows back; feel deep stretch at bottom.',
       breathing: 'Exhale curling; inhale into bottom stretch.',
     ),
     _ex(
@@ -1748,7 +1770,8 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'curl',
       setup: 'Stand facing low pulley, elbows pinned to ribs.',
-      execution: 'Curl handle to shoulders with 1-second squeeze; control descent.',
+      execution:
+          'Curl handle to shoulders with 1-second squeeze; control descent.',
       breathing: 'Exhale curling; inhale lowering.',
     ),
     _ex(
@@ -1791,7 +1814,8 @@ abstract final class LocalSeedData {
       id: 'ex-wrist-curls-farmers-carry',
       wgerId: 739,
       name: "Wrist Curls / Farmer's Carry",
-      description: 'Grip strength, forearm thickness, and core stability staple.',
+      description:
+          'Grip strength, forearm thickness, and core stability staple.',
       category: 'Arms',
       primary: ['Forearms'],
       secondary: ['Traps', 'Abs'],
@@ -1802,7 +1826,8 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'curl',
       setup: 'Hold heavy dumbbells at sides with tall posture and packed shoulders.',
-      execution: 'Walk briskly for distance or perform strict seated wrist curls.',
+      execution:
+          'Walk briskly for distance or perform strict seated wrist curls.',
       breathing: 'Controlled nasal/mouth breathing under brace.',
     ),
     _ex(
@@ -1838,7 +1863,8 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'press',
       setup: 'Overhand grip on straight bar, elbows glued to torso.',
-      execution: 'Push bar down to thighs to full tricep lock; raise to 90 degrees.',
+      execution:
+          'Push bar down to thighs to full tricep lock; raise to 90 degrees.',
       breathing: 'Exhale pushing down; inhale returning.',
     ),
     _ex(
@@ -1855,15 +1881,18 @@ abstract final class LocalSeedData {
       complexityTier: 'foundation',
       trackingType: 'weighted_reps',
       demoPose: 'press',
-      setup: 'Lie flat on bench, angle upper arms slightly back behind vertical.',
-      execution: 'Lower EZ-bar just behind forehead; extend elbows to full lockout.',
+      setup:
+          'Lie flat on bench, angle upper arms slightly back behind vertical.',
+      execution:
+          'Lower EZ-bar just behind forehead; extend elbows to full lockout.',
       breathing: 'Inhale lowering; exhale extending.',
     ),
     _ex(
       id: 'ex-overhead-db-tricep-ext',
       wgerId: 743,
       name: 'Overhead Dumbbell Tricep Extension',
-      description: 'Long-head tricep stretch builder with single heavy dumbbell.',
+      description:
+          'Long-head tricep stretch builder with single heavy dumbbell.',
       category: 'Arms',
       primary: ['Triceps'],
       secondary: [],
@@ -1892,7 +1921,8 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'push',
       setup: 'Grip barbell shoulder-width, elbows tucked close to ribs.',
-      execution: 'Lower bar to lower sternum; drive up powerfully through triceps.',
+      execution:
+          'Lower bar to lower sternum; drive up powerfully through triceps.',
       breathing: 'Inhale lowering; exhale pressing.',
     ),
     _ex(
@@ -1917,7 +1947,8 @@ abstract final class LocalSeedData {
       id: 'ex-single-arm-cable-kickback',
       wgerId: 746,
       name: 'Single-Arm Cable Kickback',
-      description: 'Peak-contraction tricep isolation without gravity dead-zones.',
+      description:
+          'Peak-contraction tricep isolation without gravity dead-zones.',
       category: 'Arms',
       primary: ['Triceps'],
       secondary: [],
@@ -1945,7 +1976,8 @@ abstract final class LocalSeedData {
       complexityTier: 'foundation',
       trackingType: 'weighted_reps',
       demoPose: 'dip',
-      setup: 'Sit upright, belt or brace torso, grip handles with elbows tucked.',
+      setup:
+          'Sit upright, belt or brace torso, grip handles with elbows tucked.',
       execution: 'Press handles down to full lockout; control upward return.',
       breathing: 'Exhale pressing down; inhale returning.',
     ),
@@ -1964,7 +1996,8 @@ abstract final class LocalSeedData {
       trackingType: 'bodyweight_reps',
       demoPose: 'dip',
       setup: 'Hands on bench edge behind hips, legs extended forward.',
-      execution: 'Lower hips straight down until elbows hit 90 degrees; press up.',
+      execution:
+          'Lower hips straight down until elbows hit 90 degrees; press up.',
       breathing: 'Inhale lowering; exhale pressing.',
     ),
     _ex(
@@ -2014,7 +2047,7 @@ abstract final class LocalSeedData {
       equipment: ['Bodyweight'],
       disciplines: ['Lean', 'Calisthenics', 'Athletic'],
       injuries: ['Lower Back', 'Shoulders'],
-      complexityTier: 'foundation',
+      complexityTier: 'advanced',
       trackingType: 'bodyweight_reps',
       demoPose: 'core',
       setup: 'Kneel with hollow-body posterior pelvic tilt, hands on ab wheel.',
@@ -2072,7 +2105,8 @@ abstract final class LocalSeedData {
       trackingType: 'weighted_reps',
       demoPose: 'core',
       setup: 'Sit in V-sit balance with tall chest holding plate or med ball.',
-      execution: 'Rotate ribcage side-to-side tapping weight lightly near hips.',
+      execution:
+          'Rotate ribcage side-to-side tapping weight lightly near hips.',
       breathing: 'Rhythmic exhales on each twist.',
     ),
     _ex(
@@ -2090,7 +2124,8 @@ abstract final class LocalSeedData {
       trackingType: 'timed_rounds',
       demoPose: 'core',
       setup: 'Forearms on floor, elbows under shoulders, glutes and quads squeezed.',
-      execution: 'Hold rigid straight-line plank for 30-60 seconds without hip sag.',
+      execution:
+          'Hold rigid straight-line plank for 30-60 seconds without hip sag.',
       breathing: 'Steady shallow breaths maintaining full abdominal brace.',
     ),
     _ex(
@@ -2108,7 +2143,8 @@ abstract final class LocalSeedData {
       trackingType: 'bodyweight_reps',
       demoPose: 'core',
       setup: 'Brace forearms on pads, lower back pressed against backrest.',
-      execution: 'Curl knees up toward chest lifting hips slightly; lower slowly.',
+      execution:
+          'Curl knees up toward chest lifting hips slightly; lower slowly.',
       breathing: 'Exhale raising knees; inhale lowering.',
     ),
     _ex(
@@ -2139,7 +2175,7 @@ abstract final class LocalSeedData {
       title: '666 Explosive Court Protocol',
       sport: 'Basketball',
       discipline: 'Athletic',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/5/56/Kobe_Bryant_2014.jpg/640px-Kobe_Bryant_2014.jpg',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/0/0f/Kobe_Bryant_dunking_2013.jpg',
       summary:
           'Relentless off-season strength, vertical force development, and '
           'late-game anaerobic work capacity built for four-quarter dominance.',
@@ -2209,6 +2245,40 @@ abstract final class LocalSeedData {
             },
           ],
         },
+        {
+          'day': 3,
+          'label': 'Posterior Power & Court Conditioning',
+          'exercises': [
+            {
+              'exerciseId': 'ex-romanian-deadlift',
+              'name': 'Romanian Deadlift',
+              'sets': 5,
+              'reps': 6,
+              'restSeconds': 105,
+            },
+            {
+              'exerciseId': 'ex-db-shoulder-press',
+              'name': 'Seated Dumbbell Shoulder Press',
+              'sets': 4,
+              'reps': 8,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-walking-db-lunges',
+              'name': 'Walking Dumbbell Lunges',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-jump-rope',
+              'name': 'Jump Rope Conditioning',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 45,
+            },
+          ],
+        },
       ],
       fuelingSplit: {
         'dailyCalories': 3450,
@@ -2228,7 +2298,7 @@ abstract final class LocalSeedData {
       title: 'Match-Day Speed & Core Blueprint',
       sport: 'Football / Soccer',
       discipline: 'Lean',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/Cristiano_Ronaldo_2018.jpg/640px-Cristiano_Ronaldo_2018.jpg',
+      imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Ronaldo_free_kick.jpg/960px-Ronaldo_free_kick.jpg',
       summary:
           'Single-leg acceleration power, low-body-fat lean conditioning, and '
           'high-frequency core armor built for 90-minute pitch speed.',
@@ -2291,6 +2361,40 @@ abstract final class LocalSeedData {
             },
           ],
         },
+        {
+          'day': 3,
+          'label': 'Explosive Agility & Pitch Core',
+          'exercises': [
+            {
+              'exerciseId': 'ex-plyo-box-jump',
+              'name': 'Plyometric Box Jump',
+              'sets': 4,
+              'reps': 8,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-walking-db-lunges',
+              'name': 'Walking Dumbbell Lunges',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-pull-up',
+              'name': 'Strict Pull-Ups',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-russian-twists',
+              'name': 'Weighted Russian Twists',
+              'sets': 4,
+              'reps': 16,
+              'restSeconds': 45,
+            },
+          ],
+        },
       ],
       fuelingSplit: {
         'dailyCalories': 3200,
@@ -2311,7 +2415,7 @@ abstract final class LocalSeedData {
       title: 'Championship 5-Round Engine',
       sport: 'Mixed Martial Arts',
       discipline: 'MMA',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/45/Georges_St-Pierre_2012.jpg/640px-Georges_St-Pierre_2012.jpg',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/6/69/Georges_St-Pierre_crop.jpg',
       summary:
           'Gymnastic strength, explosive takedown hip drive, and championship '
           '5-minute round conditioning built for relentless fight pace.',
@@ -2386,6 +2490,40 @@ abstract final class LocalSeedData {
             },
           ],
         },
+        {
+          'day': 3,
+          'label': 'Championship Round Conditioning & Rings',
+          'exercises': [
+            {
+              'exerciseId': 'ex-footwork-slip-line',
+              'name': 'Slip-Line & Angle Footwork',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 45,
+            },
+            {
+              'exerciseId': 'ex-clinch-medball-slams',
+              'name': 'Clinch Slam / Med-Ball Slams',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-dips',
+              'name': 'Parallel Bar Dips',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-hanging-leg-raise',
+              'name': 'Hanging Leg Raises',
+              'sets': 4,
+              'reps': 15,
+              'restSeconds': 45,
+            },
+          ],
+        },
       ],
       fuelingSplit: {
         'dailyCalories': 3100,
@@ -2405,7 +2543,7 @@ abstract final class LocalSeedData {
       title: 'Max Velocity Sprint & Power Block',
       sport: 'Track & Field',
       discipline: 'Athletic',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/1/12/Usain_Bolt_after_4_%C3%97_100_m_Rio_2016.jpg/640px-Usain_Bolt_after_4_%C3%97_100_m_Rio_2016.jpg',
+      imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/1/15/Usain_BoltLondon2012.jpg/960px-Usain_BoltLondon2012.jpg',
       summary:
           'High-neural-output heavy lifts paired with maximal ground-contact '
           'force and rigid trunk mechanics for peak top-end speed.',
@@ -2448,6 +2586,60 @@ abstract final class LocalSeedData {
             },
           ],
         },
+        {
+          'day': 2,
+          'label': 'Unilateral Drive & Acceleration',
+          'exercises': [
+            {
+              'exerciseId': 'ex-bulgarian-split-squat',
+              'name': 'Weighted Bulgarian Split Squat',
+              'sets': 4,
+              'reps': 8,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-barbell-back-squat',
+              'name': 'Barbell Back Squat',
+              'sets': 4,
+              'reps': 6,
+              'restSeconds': 120,
+            },
+            {
+              'exerciseId': 'ex-hanging-leg-raise',
+              'name': 'Hanging Leg Raises',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': 'Posterior Overload & Core Stiffness',
+          'exercises': [
+            {
+              'exerciseId': 'ex-deadlift',
+              'name': 'Conventional Deadlift',
+              'sets': 5,
+              'reps': 4,
+              'restSeconds': 135,
+            },
+            {
+              'exerciseId': 'ex-single-leg-glute-bridge',
+              'name': 'Single-Leg Glute Bridge',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-plyo-box-jump',
+              'name': 'Plyometric Box Jump',
+              'sets': 5,
+              'reps': 6,
+              'restSeconds': 105,
+            },
+          ],
+        },
       ],
       fuelingSplit: {
         'dailyCalories': 3800,
@@ -2467,7 +2659,7 @@ abstract final class LocalSeedData {
       title: 'Relative Strength & Bar Mastery',
       sport: 'Street Workout',
       discipline: 'Calisthenics',
-      imageUrl: 'https://images.unsplash.com/photo-1598971639058-fab3c3109a00?auto=format&fit=crop&w=640&q=80',
+      imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/02025_0832_Street_workout_in_Bielsko-Bia%C5%82a.jpg/960px-02025_0832_Street_workout_in_Bielsko-Bia%C5%82a.jpg',
       summary:
           'High-tension bodyweight progressions combining strict bar strength, '
           'dips, and gymnastic core control anywhere.',
@@ -2517,6 +2709,67 @@ abstract final class LocalSeedData {
             },
           ],
         },
+        {
+          'day': 2,
+          'label': 'Explosive Push & Pulling Variation',
+          'exercises': [
+            {
+              'exerciseId': 'ex-chin-up',
+              'name': 'Supinated Chin-Ups',
+              'sets': 5,
+              'reps': 10,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-pike-pushup',
+              'name': 'Pike Push-Ups',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-inverted-row',
+              'name': 'Inverted Bodyweight Rows',
+              'sets': 4,
+              'reps': 15,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-hollow-body-hold',
+              'name': 'Hollow Body Hold / L-Sit',
+              'sets': 4,
+              'reps': 40,
+              'restSeconds': 45,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': 'Progressive Bar Overload & Levers',
+          'exercises': [
+            {
+              'exerciseId': 'ex-explosive-pullup',
+              'name': 'Explosive Pull-Ups',
+              'sets': 5,
+              'reps': 8,
+              'restSeconds': 105,
+            },
+            {
+              'exerciseId': 'ex-diamond-pushup',
+              'name': 'Diamond Push-Ups',
+              'sets': 5,
+              'reps': 16,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-pistol-squat-progression',
+              'name': 'Pistol Squat Progression',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+          ],
+        },
       ],
       fuelingSplit: {
         'dailyCalories': 2650,
@@ -2536,7 +2789,7 @@ abstract final class LocalSeedData {
       title: 'Baseline Rotational Power & Agility',
       sport: 'Tennis',
       discipline: 'Athletic',
-      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4b/Serena_Williams_at_2013_US_Open.jpg/640px-Serena_Williams_at_2013_US_Open.jpg',
+      imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Serena_Williams_forehand.jpg/960px-Serena_Williams_forehand.jpg',
       summary:
           'Lateral deceleration, violent rotational core torque, and shoulder '
           'durability engineered for Grand Slam match endurance.',
@@ -2579,6 +2832,60 @@ abstract final class LocalSeedData {
             },
           ],
         },
+        {
+          'day': 2,
+          'label': 'Lateral Deceleration & Shoulder Armor',
+          'exercises': [
+            {
+              'exerciseId': 'ex-bulgarian-split-squat',
+              'name': 'Weighted Bulgarian Split Squat',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-db-lateral-raise',
+              'name': 'Lateral Raises',
+              'sets': 4,
+              'reps': 14,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-face-pull',
+              'name': 'Rope Face Pull',
+              'sets': 4,
+              'reps': 15,
+              'restSeconds': 60,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': 'Championship Stamina & Core Drive',
+          'exercises': [
+            {
+              'exerciseId': 'ex-romanian-deadlift',
+              'name': 'Romanian Deadlift',
+              'sets': 4,
+              'reps': 8,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-plyo-box-jump',
+              'name': 'Plyometric Box Jump',
+              'sets': 4,
+              'reps': 8,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-russian-twists',
+              'name': 'Russian Twists',
+              'sets': 4,
+              'reps': 20,
+              'restSeconds': 45,
+            },
+          ],
+        },
       ],
       fuelingSplit: {
         'dailyCalories': 2850,
@@ -2591,6 +2898,723 @@ abstract final class LocalSeedData {
             'Plant-forward bowl with brown rice, salmon/tofu, greens',
         'notes':
             'Anti-inflammatory tournament fueling built for multi-set matches.',
+      },
+    ),
+    _program(
+      id: 'ath-arnold-golden-era',
+      slug: 'arnold-golden-era-hypertrophy',
+      athleteName: 'Arnold Schwarzenegger',
+      title: 'Golden Era High-Volume Split',
+      sport: 'Bodybuilding',
+      discipline: 'Lean',
+      imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2d/Arnold_Schwarzenegger_being_filmed_for_Pumping_Iron.jpg/960px-Arnold_Schwarzenegger_being_filmed_for_Pumping_Iron.jpg',
+      summary:
+          'Antagonist chest-and-back supersets, peak contraction isolation, and '
+          'classic symmetry volume engineered for upper-torso density.',
+      durationWeeks: 8,
+      daysPerWeek: 6,
+      focusTags: ['Antagonist Supersets', 'Chest & Back', 'Classic Symmetry'],
+      requiredEquipment: [
+        'Barbell',
+        'Dumbbells',
+        'Bench',
+        'Pull-Up Bar',
+        'Cable / Band',
+      ],
+      schedule: [
+        {
+          'day': 1,
+          'label': 'Chest & Back Antagonist',
+          'exercises': [
+            {
+              'exerciseId': 'ex-barbell-bench-press',
+              'name': 'Barbell Bench Press',
+              'sets': 5,
+              'reps': 8,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-incline-db-press',
+              'name': 'Incline Dumbbell Press',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-pull-up',
+              'name': 'Strict Pull-Ups',
+              'sets': 5,
+              'reps': 10,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-seated-cable-row',
+              'name': 'Seated Cable Row',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 75,
+            },
+          ],
+        },
+        {
+          'day': 2,
+          'label': 'Shoulders & Arms Symmetry',
+          'exercises': [
+            {
+              'exerciseId': 'ex-arnold-press',
+              'name': 'Arnold Dumbbell Press',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-db-lateral-raise',
+              'name': 'Dumbbell Lateral Raise',
+              'sets': 4,
+              'reps': 14,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-ez-bar-curl',
+              'name': 'EZ-Bar Curl',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-ez-bar-skull-crushers',
+              'name': 'EZ-Bar Skull Crushers',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 60,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': 'Legs & Peak Vacuum Volume',
+          'exercises': [
+            {
+              'exerciseId': 'ex-barbell-back-squat',
+              'name': 'Barbell Back Squat',
+              'sets': 5,
+              'reps': 10,
+              'restSeconds': 105,
+            },
+            {
+              'exerciseId': 'ex-romanian-deadlift',
+              'name': 'Romanian Deadlift',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-seated-calf-raise',
+              'name': 'Seated Calf Raise',
+              'sets': 5,
+              'reps': 15,
+              'restSeconds': 45,
+            },
+          ],
+        },
+      ],
+      fuelingSplit: {
+        'dailyCalories': 3650,
+        'proteinG': 240,
+        'carbsG': 420,
+        'fatG': 105,
+        'hydrationLiters': 4.5,
+        'preWorkout': '90m prior: Eggs, oats, whole-milk whey shake',
+        'postWorkout': 'Sirloin steak, baked potato, steamed greens',
+        'notes': 'Classic high-protein lean mass surplus fueling 6-day double splits.',
+      },
+    ),
+    _program(
+      id: 'ath-ronnie-lightweight',
+      slug: 'coleman-heavy-compound-mass',
+      athleteName: 'Ronnie Coleman',
+      title: 'Heavy Compound Density Protocol',
+      sport: 'Bodybuilding',
+      discipline: 'Lean',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/f/fb/Ronnie_Coleman_8_x_Mr_Olympia_-_2009_-_5.png',
+      summary:
+          'Foundational heavy barbell triples paired with high-rep hypertrophy '
+          'finishers across squats, pulls, and overhead presses.',
+      durationWeeks: 8,
+      daysPerWeek: 5,
+      focusTags: ['Raw Strength', 'Back Thickness', 'Leg Drive'],
+      requiredEquipment: ['Barbell', 'Squat Rack', 'Dumbbells', 'Bench'],
+      schedule: [
+        {
+          'day': 1,
+          'label': 'Heavy Posterior & Squats',
+          'exercises': [
+            {
+              'exerciseId': 'ex-barbell-back-squat',
+              'name': 'Barbell Back Squat',
+              'sets': 5,
+              'reps': 8,
+              'restSeconds': 120,
+            },
+            {
+              'exerciseId': 'ex-deadlift',
+              'name': 'Conventional Barbell Deadlift',
+              'sets': 4,
+              'reps': 6,
+              'restSeconds': 120,
+            },
+            {
+              'exerciseId': 'ex-leg-press',
+              'name': 'Leg Press',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-ez-bar-curl',
+              'name': 'EZ-Bar Curl',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+          ],
+        },
+        {
+          'day': 2,
+          'label': 'Chest Thickness & Heavy Pressing',
+          'exercises': [
+            {
+              'exerciseId': 'ex-barbell-bench-press',
+              'name': 'Barbell Bench Press',
+              'sets': 5,
+              'reps': 8,
+              'restSeconds': 105,
+            },
+            {
+              'exerciseId': 'ex-incline-db-press',
+              'name': 'Incline Dumbbell Press',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-tricep-rope-pushdown',
+              'name': 'Tricep Rope Pushdown',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': 'Back Density & Delt Traps Overload',
+          'exercises': [
+            {
+              'exerciseId': 'ex-t-bar-row',
+              'name': 'T-Bar Row',
+              'sets': 5,
+              'reps': 10,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-lat-pulldown',
+              'name': 'Lat Pulldown',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-barbell-db-shrugs',
+              'name': 'Barbell / Dumbbell Shrugs',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 75,
+            },
+          ],
+        },
+      ],
+      fuelingSplit: {
+        'dailyCalories': 4200,
+        'proteinG': 285,
+        'carbsG': 495,
+        'fatG': 115,
+        'hydrationLiters': 5.0,
+        'preWorkout': '90m prior: Chicken breast, grits, egg whites',
+        'postWorkout': 'Lean beef, white rice, green beans + dextrose',
+        'notes':
+            'Heavy-iron mass protocol anchored by clean high-protein meals.',
+      },
+    ),
+    _program(
+      id: 'ath-khabib-eagle',
+      slug: 'khabib-dagestani-pressure-camp',
+      athleteName: 'Khabib Nurmagomedov',
+      title: 'Dagestani Pressure & Chain Grappling',
+      sport: 'Sambo / MMA',
+      discipline: 'MMA',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/8/80/Khabib_Nurmagomedov_2.png',
+      summary:
+          'Relentless cage wrestling, hip-escape scrambles, and deep lactic '
+          'tolerance designed to break opponents over five championship rounds.',
+      durationWeeks: 8,
+      daysPerWeek: 6,
+      focusTags: ['Chain Wrestling', 'Isometric Grip', 'Cardio Pressure'],
+      requiredEquipment: [
+        'Bodyweight',
+        'Pull-Up Bar',
+        'Kettlebell',
+        'Heavy Bag',
+      ],
+      schedule: [
+        {
+          'day': 1,
+          'label': 'Takedown Chain & Scramble Engine',
+          'exercises': [
+            {
+              'exerciseId': 'ex-sprawl-shadowbox',
+              'name': 'Sprawl-to-Shot Drill',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-kettlebell-swing',
+              'name': 'Kettlebell Swings',
+              'sets': 5,
+              'reps': 15,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-chin-up',
+              'name': 'Weighted Chin-Ups',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-hip-escapes',
+              'name': 'Hip Escapes (Shrimping)',
+              'sets': 4,
+              'reps': 16,
+              'restSeconds': 45,
+            },
+          ],
+        },
+        {
+          'day': 2,
+          'label': 'Cage Pressure & Clinch Conditioning',
+          'exercises': [
+            {
+              'exerciseId': 'ex-clinch-medball-slams',
+              'name': 'Clinch Pummeling / Med Ball Slams',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-renegade-row',
+              'name': 'Kettlebell Gorilla Row',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-technical-standup',
+              'name': 'Technical Stand-Ups',
+              'sets': 4,
+              'reps': 14,
+              'restSeconds': 45,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': '5-Round Mat Endurance',
+          'exercises': [
+            {
+              'exerciseId': 'ex-heavy-bag-rounds',
+              'name': 'Heavy Bag Rounds (Boxing / Muay Thai)',
+              'sets': 5,
+              'reps': 3,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-explosive-pullup',
+              'name': 'Explosive Pull-Ups',
+              'sets': 5,
+              'reps': 8,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-jump-rope',
+              'name': 'Jump Rope Intervals',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 45,
+            },
+          ],
+        },
+      ],
+      fuelingSplit: {
+        'dailyCalories': 2950,
+        'proteinG': 205,
+        'carbsG': 340,
+        'fatG': 80,
+        'hydrationLiters': 4.6,
+        'preWorkout': '75m prior: Buckwheat porridge, berries, honey',
+        'postWorkout': 'Grilled lamb/chicken, brown rice, greens',
+        'notes':
+            'Disciplined grappling weight-class fueling for 2x mat sessions.',
+      },
+    ),
+    _program(
+      id: 'ath-pacquiao-pacman',
+      slug: 'pacman-12-round-speed-engine',
+      athleteName: 'Manny Pacquiao',
+      title: '12-Round Angle & Speed Conditioning',
+      sport: 'Boxing',
+      discipline: 'MMA',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/0/08/Pacquiao_ring_entrance.jpg',
+      summary:
+          'High-cadence footwork, multi-angle southpaw flurries, jump-rope '
+          'stamina, and rotational core conditioning for nonstop fight volume.',
+      durationWeeks: 8,
+      daysPerWeek: 6,
+      focusTags: ['Hand Speed', 'Footwork Angles', 'Core Endurance'],
+      requiredEquipment: ['Bodyweight', 'Heavy Bag', 'Jump Rope'],
+      schedule: [
+        {
+          'day': 1,
+          'label': 'Speed Bag, Footwork & Core',
+          'exercises': [
+            {
+              'exerciseId': 'ex-shadowboxing',
+              'name': 'Shadowboxing (Combos + Head Movement)',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-heavy-bag-rounds',
+              'name': 'Heavy Bag Rounds (Boxing / Muay Thai)',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-footwork-slip-line',
+              'name': 'Slip & Pivot Footwork',
+              'sets': 3,
+              'reps': 3,
+              'restSeconds': 45,
+            },
+            {
+              'exerciseId': 'ex-jump-rope',
+              'name': 'Boxer Skip Jump Rope',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 45,
+            },
+          ],
+        },
+        {
+          'day': 2,
+          'label': 'Southpaw Angle Flurries & Trunk Work',
+          'exercises': [
+            {
+              'exerciseId': 'ex-mma-combo-tutorial',
+              'name': '1-2-3 Boxing Combo Conditioning',
+              'sets': 5,
+              'reps': 3,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-russian-twists',
+              'name': 'Russian Twists',
+              'sets': 5,
+              'reps': 24,
+              'restSeconds': 45,
+            },
+            {
+              'exerciseId': 'ex-explosive-pushup',
+              'name': 'Plyometric Push-Ups',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': '12-Round Championship Pace',
+          'exercises': [
+            {
+              'exerciseId': 'ex-heavy-bag-rounds',
+              'name': 'Heavy Bag Rounds (High Output)',
+              'sets': 6,
+              'reps': 3,
+              'restSeconds': 45,
+            },
+            {
+              'exerciseId': 'ex-jump-rope',
+              'name': 'Jump Rope Sprint Intervals',
+              'sets': 5,
+              'reps': 3,
+              'restSeconds': 45,
+            },
+            {
+              'exerciseId': 'ex-hollow-body-hold',
+              'name': 'Hollow Body Core Conditioning',
+              'sets': 4,
+              'reps': 45,
+              'restSeconds': 45,
+            },
+          ],
+        },
+      ],
+      fuelingSplit: {
+        'dailyCalories': 3300,
+        'proteinG': 195,
+        'carbsG': 440,
+        'fatG': 78,
+        'hydrationLiters': 4.8,
+        'preWorkout': '60m prior: Steamed rice, boiled eggs, banana',
+        'postWorkout': 'Beef broth soup, jasmine rice, lean grilled fish',
+        'notes':
+            'High-carbohydrate output split supporting high-mileage camp work.',
+      },
+    ),
+    _program(
+      id: 'ath-simone-goat',
+      slug: 'biles-explosive-gymnastics-power',
+      athleteName: 'Simone Biles',
+      title: 'Explosive Vault & Air-Control Core',
+      sport: 'Artistic Gymnastics',
+      discipline: 'Calisthenics',
+      imageUrl: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e7/Simone_Biles_2016_Rio_beam.jpg/960px-Simone_Biles_2016_Rio_beam.jpg',
+      summary:
+          'Ballistic floor takeoff power, iron-clad hollow body compression, '
+          'and shoulder stability built for elite aerial tumbling.',
+      durationWeeks: 6,
+      daysPerWeek: 5,
+      focusTags: ['Core Compression', 'Explosive Push', 'Shoulder Control'],
+      requiredEquipment: ['Bodyweight', 'Pull-Up Bar'],
+      schedule: [
+        {
+          'day': 1,
+          'label': 'Aerial Power & Compression',
+          'exercises': [
+            {
+              'exerciseId': 'ex-explosive-pushup',
+              'name': 'Plyometric Push-Ups',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-pike-pushup',
+              'name': 'Pike Push-Ups',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-hanging-leg-raise',
+              'name': 'Hanging Leg Raises',
+              'sets': 4,
+              'reps': 14,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-hollow-body-hold',
+              'name': 'Hollow Body Hold / L-Sit',
+              'sets': 4,
+              'reps': 40,
+              'restSeconds': 45,
+            },
+          ],
+        },
+        {
+          'day': 2,
+          'label': 'Vault Takeoff & Lower Bounce',
+          'exercises': [
+            {
+              'exerciseId': 'ex-plyo-box-jump',
+              'name': 'Plyometric Box Jump',
+              'sets': 5,
+              'reps': 6,
+              'restSeconds': 90,
+            },
+            {
+              'exerciseId': 'ex-bw-bulgarian-split-squat',
+              'name': 'Bulgarian Split Squats',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-pull-up',
+              'name': 'Strict Pull-Ups',
+              'sets': 4,
+              'reps': 10,
+              'restSeconds': 75,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': 'All-Around Shoulder & Bar Density',
+          'exercises': [
+            {
+              'exerciseId': 'ex-dips',
+              'name': 'Parallel Bar Dips',
+              'sets': 4,
+              'reps': 14,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-inverted-row',
+              'name': 'Inverted Bodyweight Rows',
+              'sets': 4,
+              'reps': 14,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-hanging-leg-raise',
+              'name': 'Hanging Leg Raises (Toes-to-Bar)',
+              'sets': 5,
+              'reps': 15,
+              'restSeconds': 60,
+            },
+          ],
+        },
+      ],
+      fuelingSplit: {
+        'dailyCalories': 2500,
+        'proteinG': 160,
+        'carbsG': 315,
+        'fatG': 68,
+        'hydrationLiters': 3.5,
+        'preWorkout': '60m prior: Fruit smoothie, oats, honey',
+        'postWorkout': 'Grilled salmon, roasted sweet potato, greens',
+        'notes': 'Power-to-weight gymnastics fueling prioritizing CNS snap & recovery.',
+      },
+    ),
+    _program(
+      id: 'ath-bruce-dragon',
+      slug: 'bruce-lee-dragon-flag-iron',
+      athleteName: 'Bruce Lee',
+      title: 'Dragon Flag Isometric & Speed Blueprint',
+      sport: 'Martial Arts',
+      discipline: 'Calisthenics',
+      imageUrl: 'https://upload.wikimedia.org/wikipedia/commons/c/ca/Bruce_Lee_1973.jpg',
+      summary:
+          'Extreme core tension, forearm-to-lat pulling efficiency, and '
+          'razor-lean isometric bodyweight control with zero wasted mass.',
+      durationWeeks: 6,
+      daysPerWeek: 5,
+      focusTags: ['Core Tension', 'Isometrics', 'Relative Strength'],
+      requiredEquipment: ['Bodyweight', 'Pull-Up Bar'],
+      schedule: [
+        {
+          'day': 1,
+          'label': 'Core Armor & Relative Power',
+          'exercises': [
+            {
+              'exerciseId': 'ex-diamond-pushup',
+              'name': 'Diamond Push-Ups',
+              'sets': 4,
+              'reps': 15,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-pull-up',
+              'name': 'Strict Pull-Ups',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-pistol-squat-progression',
+              'name': 'Pistol Squat Progression',
+              'sets': 4,
+              'reps': 8,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-hollow-body-hold',
+              'name': 'Hollow Body Hold / L-Sit',
+              'sets': 4,
+              'reps': 45,
+              'restSeconds': 45,
+            },
+          ],
+        },
+        {
+          'day': 2,
+          'label': 'Snap Speed & Grip Conditioning',
+          'exercises': [
+            {
+              'exerciseId': 'ex-explosive-pushup',
+              'name': 'Plyometric Push-Ups',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-chin-up',
+              'name': 'Supinated Chin-Ups',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 75,
+            },
+            {
+              'exerciseId': 'ex-shadowboxing',
+              'name': 'Shadowboxing (Combos + Head Movement)',
+              'sets': 4,
+              'reps': 3,
+              'restSeconds': 45,
+            },
+          ],
+        },
+        {
+          'day': 3,
+          'label': 'Dragon Flag Progressive Tension',
+          'exercises': [
+            {
+              'exerciseId': 'ex-hanging-leg-raise',
+              'name': 'Hanging Leg Raises',
+              'sets': 5,
+              'reps': 15,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-ab-wheel-rollouts',
+              'name': 'Ab Wheel Rollouts',
+              'sets': 4,
+              'reps': 12,
+              'restSeconds': 60,
+            },
+            {
+              'exerciseId': 'ex-explosive-pullup',
+              'name': 'Explosive Pull-Ups',
+              'sets': 4,
+              'reps': 8,
+              'restSeconds': 90,
+            },
+          ],
+        },
+      ],
+      fuelingSplit: {
+        'dailyCalories': 2600,
+        'proteinG': 175,
+        'carbsG': 305,
+        'fatG': 70,
+        'hydrationLiters': 3.8,
+        'preWorkout': '60m prior: Royal jelly, ginseng tea, rice cakes',
+        'postWorkout': 'Stir-fried lean beef/chicken, broccoli, jasmine rice',
+        'notes': 'Lean martial arts fueling optimizing speed, recovery & tendon health.',
       },
     ),
   ];
@@ -2936,11 +3960,25 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Jab (1)',
       category: 'Punches',
       difficulty: 'Beginner',
-      stanceNotes: 'Lead hand snaps straight from cheekbone; rear hand glued to chin.',
+      stanceNotes:
+          'Lead hand snaps straight from cheekbone; rear hand glued to chin.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // HIGH GUARD', 'cue': 'Weight 50/50 on balls of feet, chin tucked behind lead shoulder.'},
-        {'phase': 'EXECUTION', 'label': '02 // SNAP EXTENSION', 'cue': 'Rotate lead fist palm-down at impact; step lead foot 2 inches forward.'},
-        {'phase': 'RECOVERY', 'label': '03 // SNAP BACK', 'cue': 'Pull fist straight back to cheekbone along the exact same line.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // HIGH GUARD',
+          'cue': 'Weight 50/50 on balls of feet, chin tucked behind lead shoulder.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // SNAP EXTENSION',
+          'cue': 'Rotate lead fist palm-down at impact; step lead foot 2 inches forward.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // SNAP BACK',
+          'cue':
+              'Pull fist straight back to cheekbone along the exact same line.',
+        },
       ],
       steps: [
         'Start in balanced fight stance with elbows tucked to ribs.',
@@ -2960,11 +3998,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Cross (2)',
       category: 'Punches',
       difficulty: 'Beginner',
-      stanceNotes: 'Rear hip and shoulder drive the punch straight down the center.',
+      stanceNotes:
+          'Rear hip and shoulder drive the punch straight down the center.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // LOADED REAR', 'cue': 'Rear heel slightly lifted, lead hand protecting chin.'},
-        {'phase': 'EXECUTION', 'label': '02 // HIP ROTATION', 'cue': 'Squish the bug with rear foot, rotate hips & shoulders 90°.'},
-        {'phase': 'RECOVERY', 'label': '03 // GUARD RESET', 'cue': 'Pull rear hand straight back to jaw as hips square up.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // LOADED REAR',
+          'cue': 'Rear heel slightly lifted, lead hand protecting chin.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // HIP ROTATION',
+          'cue': 'Squish the bug with rear foot, rotate hips & shoulders 90°.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // GUARD RESET',
+          'cue': 'Pull rear hand straight back to jaw as hips square up.',
+        },
       ],
       steps: [
         'Pivot on the ball of your rear foot.',
@@ -2984,11 +4035,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Lead Hook (3)',
       category: 'Punches',
       difficulty: 'Intermediate',
-      stanceNotes: 'Elbow bent at 90°, forearm parallel to floor, pivot lead foot.',
+      stanceNotes:
+          'Elbow bent at 90°, forearm parallel to floor, pivot lead foot.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // WEIGHT SHIFT', 'cue': 'Shift weight slightly onto lead leg, rear hand high.'},
-        {'phase': 'EXECUTION', 'label': '02 // HIP WHIP', 'cue': 'Pivot lead heel outward, whip elbow & fist horizontally.'},
-        {'phase': 'RECOVERY', 'label': '03 // TIGHT RESET', 'cue': 'Pull lead hand straight back to cheekbone.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // WEIGHT SHIFT',
+          'cue': 'Shift weight slightly onto lead leg, rear hand high.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // HIP WHIP',
+          'cue': 'Pivot lead heel outward, whip elbow & fist horizontally.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // TIGHT RESET',
+          'cue': 'Pull lead hand straight back to cheekbone.',
+        },
       ],
       steps: [
         'Keep elbow bent at 90 degrees and shoulder relaxed.',
@@ -3010,9 +4074,21 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       difficulty: 'Intermediate',
       stanceNotes: 'Drop level slightly with legs, drive upward through hips.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // SLIGHT DIP', 'cue': 'Bend knees slightly to load legs, keep elbow tight.'},
-        {'phase': 'EXECUTION', 'label': '02 // UPWARD DRIVE', 'cue': 'Drive rear hip up and forward, palm facing you.'},
-        {'phase': 'RECOVERY', 'label': '03 // CHIN GUARD', 'cue': 'Snap fist straight back to jaw.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // SLIGHT DIP',
+          'cue': 'Bend knees slightly to load legs, keep elbow tight.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // UPWARD DRIVE',
+          'cue': 'Drive rear hip up and forward, palm facing you.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // CHIN GUARD',
+          'cue': 'Snap fist straight back to jaw.',
+        },
       ],
       steps: [
         'Dip knees slightly without dropping your guard.',
@@ -3034,9 +4110,21 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       difficulty: 'Beginner',
       stanceNotes: 'Flowing rhythm: Jab sets distance, Cross loads lead hip, Hook finishes.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // JAB ENTRY', 'cue': 'Snap Jab (1) to blind guard and measure range.'},
-        {'phase': 'EXECUTION', 'label': '02 // CROSS TO HOOK', 'cue': 'Fire Cross (2), immediately whip Lead Hook (3).'},
-        {'phase': 'RECOVERY', 'label': '03 // EXIT ANGLE', 'cue': 'Reset guard and step off centerline.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // JAB ENTRY',
+          'cue': 'Snap Jab (1) to blind guard and measure range.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // CROSS TO HOOK',
+          'cue': 'Fire Cross (2), immediately whip Lead Hook (3).',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // EXIT ANGLE',
+          'cue': 'Reset guard and step off centerline.',
+        },
       ],
       steps: [
         'Step in with a sharp Jab (1).',
@@ -3057,11 +4145,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Lead Teep (Push Kick)',
       category: 'Kicks',
       difficulty: 'Beginner',
-      stanceNotes: 'Chamber knee high first, then thrust hips straight forward.',
+      stanceNotes:
+          'Chamber knee high first, then thrust hips straight forward.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // KNEE CHAMBER', 'cue': 'Lift lead knee high toward chest, hands up.'},
-        {'phase': 'EXECUTION', 'label': '02 // HIP THRUST', 'cue': 'Push ball of foot into solar plexus/belt line.'},
-        {'phase': 'RECOVERY', 'label': '03 // RETRACT & PLANT', 'cue': 'Pull knee back to chest before setting foot down.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // KNEE CHAMBER',
+          'cue': 'Lift lead knee high toward chest, hands up.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // HIP THRUST',
+          'cue': 'Push ball of foot into solar plexus/belt line.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // RETRACT & PLANT',
+          'cue': 'Pull knee back to chest before setting foot down.',
+        },
       ],
       steps: [
         'Shift weight onto rear leg with slight knee bend.',
@@ -3081,11 +4182,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Rear Roundhouse Kick (Muay Thai)',
       category: 'Kicks',
       difficulty: 'Intermediate',
-      stanceNotes: 'Step lead foot 45° out, pivot hard on standing ball of foot.',
+      stanceNotes:
+          'Step lead foot 45° out, pivot hard on standing ball of foot.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // 45° STEP', 'cue': 'Step lead foot 45° outward to open hips.'},
-        {'phase': 'EXECUTION', 'label': '02 // HIP TURNOVER', 'cue': 'Pivot standing foot, whip shin horizontally.'},
-        {'phase': 'RECOVERY', 'label': '03 // SNAP RESET', 'cue': 'Snap leg back to stance; keep opposite hand on chin.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // 45° STEP',
+          'cue': 'Step lead foot 45° outward to open hips.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // HIP TURNOVER',
+          'cue': 'Pivot standing foot, whip shin horizontally.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // SNAP RESET',
+          'cue': 'Snap leg back to stance; keep opposite hand on chin.',
+        },
       ],
       steps: [
         'Step lead foot 45 degrees outward.',
@@ -3107,9 +4221,21 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       difficulty: 'Beginner',
       stanceNotes: 'Chop downward at a 45° angle into the meat of the thigh.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // SETUP PUNCH', 'cue': 'Use hands to draw guard high before kicking low.'},
-        {'phase': 'EXECUTION', 'label': '02 // SHIN CHOP', 'cue': 'Pivot and chop lower shin into lead thigh.'},
-        {'phase': 'RECOVERY', 'label': '03 // QUICK BASE', 'cue': 'Return foot fast to avoid counter straight.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // SETUP PUNCH',
+          'cue': 'Use hands to draw guard high before kicking low.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // SHIN CHOP',
+          'cue': 'Pivot and chop lower shin into lead thigh.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // QUICK BASE',
+          'cue': 'Return foot fast to avoid counter straight.',
+        },
       ],
       steps: [
         'Mask the kick behind a Jab or Cross.',
@@ -3129,11 +4255,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Switch Kick',
       category: 'Kicks',
       difficulty: 'Intermediate',
-      stanceNotes: 'Quickly hop-switch feet to load the lead leg like a rear kick.',
+      stanceNotes:
+          'Quickly hop-switch feet to load the lead leg like a rear kick.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // RAPID SWITCH', 'cue': 'Hop-switch feet low and fast without bouncing.'},
-        {'phase': 'EXECUTION', 'label': '02 // LEAD WHIP', 'cue': 'Turn hips over immediately as back foot lands.'},
-        {'phase': 'RECOVERY', 'label': '03 // STANCE RESET', 'cue': 'Return kicking leg back to original lead position.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // RAPID SWITCH',
+          'cue': 'Hop-switch feet low and fast without bouncing.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // LEAD WHIP',
+          'cue': 'Turn hips over immediately as back foot lands.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // STANCE RESET',
+          'cue': 'Return kicking leg back to original lead position.',
+        },
       ],
       steps: [
         'Perform a fast, low scissor-switch of your feet.',
@@ -3154,11 +4293,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Horizontal Elbow',
       category: 'Elbows & Knees',
       difficulty: 'Intermediate',
-      stanceNotes: 'Touch chest with thumb, slash elbow horizontally at jaw height.',
+      stanceNotes:
+          'Touch chest with thumb, slash elbow horizontally at jaw height.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // CLOSE RANGE', 'cue': 'Step inside boxing range with high guard.'},
-        {'phase': 'EXECUTION', 'label': '02 // SLASH', 'cue': 'Rotate hips, slash point of elbow horizontally.'},
-        {'phase': 'RECOVERY', 'label': '03 // TIGHT COVER', 'cue': 'Keep opposite hand glued to temple.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // CLOSE RANGE',
+          'cue': 'Step inside boxing range with high guard.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // SLASH',
+          'cue': 'Rotate hips, slash point of elbow horizontally.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // TIGHT COVER',
+          'cue': 'Keep opposite hand glued to temple.',
+        },
       ],
       steps: [
         'Step into close clinch/elbow range.',
@@ -3178,11 +4330,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Clinch Knee',
       category: 'Elbows & Knees',
       difficulty: 'Beginner',
-      stanceNotes: 'Pull posture down with collar tie while spearing knee forward.',
+      stanceNotes:
+          'Pull posture down with collar tie while spearing knee forward.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // PLUM GRIP', 'cue': 'Elbows pinched tight inside opponent shoulders.'},
-        {'phase': 'EXECUTION', 'label': '02 // HIP SPEAR', 'cue': 'Drive hips forward and spear knee into midsection.'},
-        {'phase': 'RECOVERY', 'label': '03 // ALTERNATE', 'cue': 'Plant foot and switch sides rhythmically.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // PLUM GRIP',
+          'cue': 'Elbows pinched tight inside opponent shoulders.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // HIP SPEAR',
+          'cue': 'Drive hips forward and spear knee into midsection.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // ALTERNATE',
+          'cue': 'Plant foot and switch sides rhythmically.',
+        },
       ],
       steps: [
         'Establish tight collar-tie or plum clinch.',
@@ -3203,11 +4368,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Orthodox / Southpaw Stance & Guard',
       category: 'Footwork & Defense',
       difficulty: 'Beginner',
-      stanceNotes: 'Shoulder-width base, knees soft, chin tucked, hands at cheekbones.',
+      stanceNotes:
+          'Shoulder-width base, knees soft, chin tucked, hands at cheekbones.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // BASE WIDTH', 'cue': 'Feet shoulder-width, rear heel slightly lifted.'},
-        {'phase': 'EXECUTION', 'label': '02 // STEP & SLIDE', 'cue': 'Move lead foot first when going forward, never cross feet.'},
-        {'phase': 'RECOVERY', 'label': '03 // CONSTANT GUARD', 'cue': 'Elbows protect ribs, hands protect jaw.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // BASE WIDTH',
+          'cue': 'Feet shoulder-width, rear heel slightly lifted.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // STEP & SLIDE',
+          'cue': 'Move lead foot first when going forward, never cross feet.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // CONSTANT GUARD',
+          'cue': 'Elbows protect ribs, hands protect jaw.',
+        },
       ],
       steps: [
         'Place lead foot forward, rear foot at 45° angle.',
@@ -3229,9 +4407,21 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       difficulty: 'Intermediate',
       stanceNotes: 'Move head off centerline using waist & knees, eyes locked on target.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // HIGH GUARD', 'cue': 'Hands up, knees bent ready to move.'},
-        {'phase': 'EXECUTION', 'label': '02 // SLIP & U-ROLL', 'cue': 'Slip outside straight punches; U-roll under hooks.'},
-        {'phase': 'RECOVERY', 'label': '03 // COUNTER READY', 'cue': 'Coil hips to fire immediate counter.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // HIGH GUARD',
+          'cue': 'Hands up, knees bent ready to move.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // SLIP & U-ROLL',
+          'cue': 'Slip outside straight punches; U-roll under hooks.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // COUNTER READY',
+          'cue': 'Coil hips to fire immediate counter.',
+        },
       ],
       steps: [
         'Bend knees and rotate torso slightly to slip outside a jab/cross.',
@@ -3251,11 +4441,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Leg Kick Check',
       category: 'Footwork & Defense',
       difficulty: 'Beginner',
-      stanceNotes: 'Lift shin 45° outward, point toes down, connect elbow to knee.',
+      stanceNotes:
+          'Lift shin 45° outward, point toes down, connect elbow to knee.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // READ HIP', 'cue': 'Spot opponent’s hip turnover early.'},
-        {'phase': 'EXECUTION', 'label': '02 // SHIN SHIELD', 'cue': 'Lift knee high and angle shin 45° into kick.'},
-        {'phase': 'RECOVERY', 'label': '03 // IMMEDIATE RETURN', 'cue': 'Plant foot and fire immediate counter.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // READ HIP',
+          'cue': 'Spot opponent’s hip turnover early.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // SHIN SHIELD',
+          'cue': 'Lift knee high and angle shin 45° into kick.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // IMMEDIATE RETURN',
+          'cue': 'Plant foot and fire immediate counter.',
+        },
       ],
       steps: [
         'Shift weight onto rear leg.',
@@ -3275,11 +4478,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Sprawl',
       category: 'Footwork & Defense',
       difficulty: 'Beginner',
-      stanceNotes: 'Shoot hips back and down, laces flat to mat, chest heavy on back.',
+      stanceNotes:
+          'Shoot hips back and down, laces flat to mat, chest heavy on back.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // LEVEL READ', 'cue': 'React the instant opponent drops level.'},
-        {'phase': 'EXECUTION', 'label': '02 // HIP SHOOT', 'cue': 'Kick legs back explosively, drive hips into mat.'},
-        {'phase': 'RECOVERY', 'label': '03 // CROSSFACE', 'cue': 'Frame head/shoulders and circle to back.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // LEVEL READ',
+          'cue': 'React the instant opponent drops level.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // HIP SHOOT',
+          'cue': 'Kick legs back explosively, drive hips into mat.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // CROSSFACE',
+          'cue': 'Frame head/shoulders and circle to back.',
+        },
       ],
       steps: [
         'Drop hands to frame opponent’s shoulders/head.',
@@ -3300,11 +4516,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Double-Leg Takedown Entry',
       category: 'Grappling',
       difficulty: 'Intermediate',
-      stanceNotes: 'Level change with legs, penetration step between feet, head up.',
+      stanceNotes:
+          'Level change with legs, penetration step between feet, head up.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // LEVEL CHANGE', 'cue': 'Drop hips straight down behind a punch feint.'},
-        {'phase': 'EXECUTION', 'label': '02 // PENETRATION', 'cue': 'Step lead knee deep between opponent feet.'},
-        {'phase': 'RECOVERY', 'label': '03 // TURN CORNER', 'cue': 'Head pressed into ribs, drive sideways to finish.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // LEVEL CHANGE',
+          'cue': 'Drop hips straight down behind a punch feint.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // PENETRATION',
+          'cue': 'Step lead knee deep between opponent feet.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // TURN CORNER',
+          'cue': 'Head pressed into ribs, drive sideways to finish.',
+        },
       ],
       steps: [
         'Set up entry with a high jab/feint.',
@@ -3326,9 +4555,21 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       difficulty: 'Beginner',
       stanceNotes: 'Post one hand behind, keep opposite hand guarding face, kick leg back.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // BASE POST', 'cue': 'Sit on hip, post rear hand, lead hand guarding face.'},
-        {'phase': 'EXECUTION', 'label': '02 // HIP LIFT', 'cue': 'Lift hips off mat supported by hand & opposite foot.'},
-        {'phase': 'RECOVERY', 'label': '03 // CLEAN STAND', 'cue': 'Thread bottom leg back into fight stance.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // BASE POST',
+          'cue': 'Sit on hip, post rear hand, lead hand guarding face.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // HIP LIFT',
+          'cue': 'Lift hips off mat supported by hand & opposite foot.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // CLEAN STAND',
+          'cue': 'Thread bottom leg back into fight stance.',
+        },
       ],
       steps: [
         'Post one hand firmly on the mat behind you.',
@@ -3348,11 +4589,24 @@ extension LocalSeedMmaTutorials on LocalSeedData {
       title: 'Hip Escape (Shrimping)',
       category: 'Grappling',
       difficulty: 'Beginner',
-      stanceNotes: 'Turn onto side, bridge off foot, shoot hips back to create space.',
+      stanceNotes:
+          'Turn onto side, bridge off foot, shoot hips back to create space.',
       frames: [
-        {'phase': 'STANCE', 'label': '01 // SIDE TURN', 'cue': 'Turn onto shoulder/hip, elbows tucked tight.'},
-        {'phase': 'EXECUTION', 'label': '02 // HIP SHOOT', 'cue': 'Push off outside foot and shoot hips backward.'},
-        {'phase': 'RECOVERY', 'label': '03 // GUARD RECOVER', 'cue': 'Insert bottom knee frame to recover guard.'},
+        {
+          'phase': 'STANCE',
+          'label': '01 // SIDE TURN',
+          'cue': 'Turn onto shoulder/hip, elbows tucked tight.',
+        },
+        {
+          'phase': 'EXECUTION',
+          'label': '02 // HIP SHOOT',
+          'cue': 'Push off outside foot and shoot hips backward.',
+        },
+        {
+          'phase': 'RECOVERY',
+          'label': '03 // GUARD RECOVER',
+          'cue': 'Insert bottom knee frame to recover guard.',
+        },
       ],
       steps: [
         'Keep elbows tucked tight to ribs (T-Rex arms).',

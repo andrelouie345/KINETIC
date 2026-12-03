@@ -25,31 +25,31 @@ class SyncStatusIndicator extends ConsumerWidget {
         Icons.sync_rounded,
         colors.accent,
         'SYNC',
-        'Syncing offline records to Supabase...',
+        'Backing up your workouts and meals...',
       ),
       SyncIndicatorStatus.synced => (
         Icons.cloud_done_outlined,
         colors.accent,
         'SYNCED',
-        'All workouts, meals, and profile updates synced',
+        'All workouts, meals, and metrics backed up',
       ),
       SyncIndicatorStatus.retrying => (
         Icons.sync_problem_rounded,
         colors.warning,
         'RETRY',
-        'Flaky connection — exponential retry scheduled',
+        'Connection paused — automatic retry scheduled',
       ),
       SyncIndicatorStatus.pending => (
         Icons.cloud_upload_outlined,
         colors.accent,
         '${syncState.pendingCount}',
-        '${syncState.pendingCount} offline record(s) queued — tap to sync',
+        '${syncState.pendingCount} item(s) waiting for backup — tap to sync',
       ),
       SyncIndicatorStatus.offline => (
         Icons.cloud_off_rounded,
         colors.textSecondary,
-        'LOCAL',
-        'Offline-first Drift mode — tap to check sync',
+        'GUEST',
+        'Guest mode — sign in anytime to back up across devices',
       ),
     };
 

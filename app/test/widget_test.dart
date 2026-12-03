@@ -91,11 +91,14 @@ void main() {
           )
           .first;
       await tester.scrollUntilVisible(
-        find.text('OBSIDIAN / SIGNAL GREEN'),
+        find.byKey(const Key('dashboard_athletes_shortcut_button')),
         200,
         scrollable: dashScroll,
       );
-      expect(find.text('OBSIDIAN / SIGNAL GREEN'), findsOneWidget);
+      expect(
+        find.byKey(const Key('dashboard_athletes_shortcut_button')),
+        findsOneWidget,
+      );
 
       // Toggle Dark -> Light theme and verify Drift persistence
       await tester.tap(find.byKey(const Key('theme_toggle_button')));
@@ -107,7 +110,6 @@ void main() {
         Theme.of(updatedContext).extension<AppColorsExtension>()!.canvas,
         const Color(0xFFF4F5F4),
       );
-      expect(find.text('CONCRETE / DEEP KINETIC'), findsOneWidget);
       expect(await db.getPreference('theme_preference'), 'light');
 
       // Open Unified Profile & Settings Hub from top-right Profile Avatar button

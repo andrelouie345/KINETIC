@@ -17,6 +17,15 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
+    plugins.withId("com.android.library") {
+        extensions.findByType(com.android.build.api.variant.LibraryAndroidComponentsExtension::class.java)
+            ?.finalizeDsl { ext ->
+                // Align older plugin subprojects (e.g. flutter_native_splash) with app compileSdk 36.
+                if ((ext.compileSdk ?: 0) < 36) {
+                    ext.compileSdk = 36
+                }
+            }
+    }
 }
 
 tasks.register<Delete>("clean") {
