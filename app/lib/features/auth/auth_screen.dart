@@ -50,8 +50,11 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
     super.dispose();
   }
 
+  bool _handledAuthRedirect = false;
+
   Future<void> _onAuthSuccess() async {
-    if (!mounted) return;
+    if (!mounted || _handledAuthRedirect) return;
+    _handledAuthRedirect = true;
     final profile = ref.read(userProfileProvider);
     if (widget.proceedToOnboarding && !profile.onboardingCompleted) {
       await Navigator.of(context).pushReplacement(
@@ -146,7 +149,18 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
         return;
       }
       await action();
-      await _onAuthSuccess();
+      if (repo.currentSnapshot.status == AuthStatus.authenticated) {
+        await ref
+            .read(syncQueueProvider.notifier)
+            .syncNow(scheduleRetryOnFailure: false);
+        await _onAuthSuccess();
+      } else if (mounted) {
+        setState(() {
+          _isError = false;
+          _statusMessage =
+              'Finish signing in with $providerName in your browser to return and sync.';
+        });
+      }
     } on AuthException catch (e) {
       if (mounted) {
         setState(() {
@@ -168,6 +182,17 @@ class _AuthScreenState extends ConsumerState<AuthScreen> {
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<AsyncValue<AuthSnapshot>>(authSnapshotProvider, (prev, next) {
+      final snapshot = next.asData?.value;
+      if (snapshot?.status == AuthStatus.authenticated &&
+          prev?.asData?.value.status != AuthStatus.authenticated) {
+        ref
+            .read(syncQueueProvider.notifier)
+            .syncNow(scheduleRetryOnFailure: false)
+            .then((_) => _onAuthSuccess());
+      }
+    });
+
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final repo = ref.watch(authRepositoryProvider);

@@ -103,35 +103,36 @@ void main() {
       expect(FoodSource.visionAi.label, 'AI Estimate');
     });
 
-    testWidgets('renders KineticGradientHero on LandingScreen with clean guest copy', (
-      tester,
-    ) async {
-      tester.view.physicalSize = const Size(430, 932);
-      tester.view.devicePixelRatio = 1.0;
-      addTearDown(() {
-        tester.view.resetPhysicalSize();
-        tester.view.resetDevicePixelRatio();
-      });
+    testWidgets(
+      'renders KineticGradientHero on LandingScreen with clean guest copy',
+      (tester) async {
+        tester.view.physicalSize = const Size(430, 932);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(() {
+          tester.view.resetPhysicalSize();
+          tester.view.resetDevicePixelRatio();
+        });
 
-      final db = AppDatabase(NativeDatabase.memory());
-      addTearDown(db.close);
+        final db = AppDatabase(NativeDatabase.memory());
+        addTearDown(db.close);
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            appDatabaseProvider.overrideWithValue(db),
-            enableNetworkPrecacheProvider.overrideWithValue(false),
-          ],
-          child: const MaterialApp(home: LandingScreen()),
-        ),
-      );
-      await tester.pumpAndSettle();
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDatabaseProvider.overrideWithValue(db),
+              enableNetworkPrecacheProvider.overrideWithValue(false),
+            ],
+            child: const MaterialApp(home: LandingScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
 
-      expect(find.byType(KineticGradientHero), findsOneWidget);
-      expect(find.text('READY TO TRAIN'), findsOneWidget);
-      expect(find.text('Continue as Guest'), findsOneWidget);
-      expect(find.textContaining('Drift'), findsNothing);
-    });
+        expect(find.byType(KineticGradientHero), findsOneWidget);
+        expect(find.text('READY TO TRAIN'), findsOneWidget);
+        expect(find.text('Continue as Guest'), findsOneWidget);
+        expect(find.textContaining('Drift'), findsNothing);
+      },
+    );
   });
 
   group('Part B.2 & B.4 — Redesigned Settings Cards & Guest Sync Hygiene', () {
@@ -184,7 +185,10 @@ void main() {
 
         expect(find.text('ATHLETE PROFILE'), findsOneWidget);
         expect(find.text('BODY METRICS & TDEE'), findsOneWidget);
-        expect(find.byKey(const Key('settings_tdee_summary_box')), findsOneWidget);
+        expect(
+          find.byKey(const Key('settings_tdee_summary_box')),
+          findsOneWidget,
+        );
 
         final settingsScroll = find
             .descendant(
@@ -215,29 +219,35 @@ void main() {
   });
 
   group('Polish — Athlete Action Cards, MMA Motion Animations & Food Directory', () {
-    test('seeds 12 sports-action athlete URLs and 40+ categorized directory foods', () async {
-      final programs = LocalSeedData.athletePrograms();
-      expect(programs.length, 12);
-      for (final p in programs) {
-        final url = p.imageUrl.value ?? '';
-        expect(url, startsWith('https://'));
-        expect(url, isNot(contains('images.unsplash.com')));
-        expect(url, isNot(contains('Invited_Guest.jpg')));
-        expect(url, isNot(contains('Khabib_nurmagomedov.jpg')));
-      }
+    test(
+      'seeds 12 sports-action athlete URLs and 40+ categorized directory foods',
+      () async {
+        final programs = LocalSeedData.athletePrograms();
+        expect(programs.length, 12);
+        for (final p in programs) {
+          final url = p.imageUrl.value ?? '';
+          expect(url, startsWith('https://'));
+          expect(url, isNot(contains('images.unsplash.com')));
+          expect(url, isNot(contains('Invited_Guest.jpg')));
+          expect(url, isNot(contains('Khabib_nurmagomedov.jpg')));
+        }
 
-      expect(FoodDirectoryCatalog.entries.length, greaterThanOrEqualTo(40));
-      final categories = FoodDirectoryCatalog.entries
-          .map((e) => e.category)
-          .toSet();
-      expect(categories.length, FoodDirectoryCategory.values.length);
+        expect(FoodDirectoryCatalog.entries.length, greaterThanOrEqualTo(40));
+        final categories = FoodDirectoryCatalog.entries
+            .map((e) => e.category)
+            .toSet();
+        expect(categories.length, FoodDirectoryCategory.values.length);
 
-      final repo = NutritionRepository(null);
-      final adoboMatches = await repo.searchFoods('adobo');
-      expect(adoboMatches.any((f) => f.name.contains('Chicken Adobo')), isTrue);
-      final wheyMatches = await repo.searchFoods('whey');
-      expect(wheyMatches.any((f) => f.name.contains('Whey Protein')), isTrue);
-    });
+        final repo = NutritionRepository(null);
+        final adoboMatches = await repo.searchFoods('adobo');
+        expect(
+          adoboMatches.any((f) => f.name.contains('Chicken Adobo')),
+          isTrue,
+        );
+        final wheyMatches = await repo.searchFoods('whey');
+        expect(wheyMatches.any((f) => f.name.contains('Whey Protein')), isTrue);
+      },
+    );
 
     testWidgets(
       'renders upgraded athlete cards, interactive MMA motion player, and browsable food directory',
@@ -460,7 +470,8 @@ void main() {
         expect(
           athlete.days.length,
           greaterThanOrEqualTo(3),
-          reason: '${athlete.athleteName} should have >= 3 progressive training days',
+          reason:
+              '${athlete.athleteName} should have >= 3 progressive training days',
         );
       }
 
@@ -552,7 +563,10 @@ void main() {
           ),
         },
       );
-      expect(day2AgainWithPrevFirst.exercises.first.loadGuidance, contains('+2.5 kg'));
+      expect(
+        day2AgainWithPrevFirst.exercises.first.loadGuidance,
+        contains('+2.5 kg'),
+      );
     });
 
     testWidgets(
@@ -599,7 +613,9 @@ void main() {
         await tester.tap(find.byKey(const Key('settings_button')));
         await tester.pumpAndSettle();
 
-        await tester.tap(find.byKey(const Key('settings_avatar_picker_button')));
+        await tester.tap(
+          find.byKey(const Key('settings_avatar_picker_button')),
+        );
         await tester.pumpAndSettle();
         await tester.tap(find.byKey(const Key('avatar_preset_Sprint')));
         await tester.pumpAndSettle();

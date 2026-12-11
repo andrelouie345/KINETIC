@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -109,14 +110,23 @@ class AuthRepository {
     );
   }
 
+  static const String mobileOAuthRedirectUrl =
+      'io.kinetic.athleticperformance://login-callback';
+
   Future<void> signInWithGoogle() async {
     final client = _requireClient();
-    await client.auth.signInWithOAuth(OAuthProvider.google);
+    await client.auth.signInWithOAuth(
+      OAuthProvider.google,
+      redirectTo: kIsWeb ? null : mobileOAuthRedirectUrl,
+    );
   }
 
   Future<void> signInWithApple() async {
     final client = _requireClient();
-    await client.auth.signInWithOAuth(OAuthProvider.apple);
+    await client.auth.signInWithOAuth(
+      OAuthProvider.apple,
+      redirectTo: kIsWeb ? null : mobileOAuthRedirectUrl,
+    );
   }
 
   Future<void> signOut() async {
